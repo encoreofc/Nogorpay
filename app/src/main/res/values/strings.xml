@@ -78,7 +78,8 @@
     <string name="activity_empty">Received payments will appear here.</string>
     <string name="state_pending">Waiting to send</string>
     <string name="state_verified">Verified</string>
-    <string name="state_no_match">No matching order</string>
+    <string name="state_awaiting">Waiting for the customer\'s TrxID</string>
+    <string name="state_no_match">Not claimed by any order</string>
     <string name="state_duplicate">Already recorded</string>
     <string name="state_rejected">Not accepted</string>
     <string name="detail_trx">Transaction ID</string>

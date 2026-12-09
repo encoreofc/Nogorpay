@@ -28,6 +28,9 @@ class DeliveryWorker(context: Context, params: WorkerParameters) : CoroutineWork
             // Pick up anything the live SMS broadcast missed, send it, then say so if something looks broken.
             runCatching { Inbox.sync(applicationContext) }
             val result = drain()
+            // Ask the server about payments it has stored and that no customer has claimed yet. Ask again soon if any remain.
+            val again = runCatching { Resolver.run(applicationContext) }.getOrDefault(false)
+            if (again) checkLater(applicationContext)
             runCatching { WatchService.ensureRunning(applicationContext) }
             runCatching { Health.alertIfNeeded(applicationContext) }
             result
@@ -83,10 +86,14 @@ class DeliveryWorker(context: Context, params: WorkerParameters) : CoroutineWork
         }
     }
 
+    /**
+     * "matched" happens only when the customer had already typed this TrxID. Otherwise the server keeps
+     * the SMS (NO_SESSION) and verifies the order later, the moment the customer types the TrxID.
+     */
     private fun outcome(body: JSONObject): Delivery = when {
         body.optBoolean("matched") -> Delivery.VERIFIED
         body.optString("reason") == "DUPLICATE" -> Delivery.DUPLICATE
-        body.optString("reason") == "NO_SESSION" -> Delivery.NO_MATCH
+        body.optString("reason") == "NO_SESSION" -> Delivery.AWAITING
         else -> Delivery.REJECTED
     }
 
@@ -109,6 +116,16 @@ class DeliveryWorker(context: Context, params: WorkerParameters) : CoroutineWork
             WorkManager.getInstance(context).enqueueUniqueWork("deliver", ExistingWorkPolicy.APPEND_OR_REPLACE, request)
         }
 
+        /** Looks at the server again in a short while, for payments still waiting for the customer's TrxID. */
+        fun checkLater(context: Context) {
+            val request = OneTimeWorkRequestBuilder<DeliveryWorker>()
+                .setConstraints(online)
+                .setInitialDelay(20, TimeUnit.SECONDS)
+                .build()
+            // Called from a run of this same work, so it must queue behind it instead of replacing it.
+            WorkManager.getInstance(context).enqueueUniqueWork("claims", ExistingWorkPolicy.APPEND_OR_REPLACE, request)
+        }
+
         /** Safety net for anything left behind. */
         fun schedule(context: Context) {
             val request = PeriodicWorkRequestBuilder<DeliveryWorker>(15, TimeUnit.MINUTES).setConstraints(online).build()
@@ -118,6 +135,7 @@ class DeliveryWorker(context: Context, params: WorkerParameters) : CoroutineWork
         fun cancelAll(context: Context) {
             val manager = WorkManager.getInstance(context)
             manager.cancelUniqueWork("deliver")
+            manager.cancelUniqueWork("claims")
             manager.cancelUniqueWork("sweep")
         }
     }

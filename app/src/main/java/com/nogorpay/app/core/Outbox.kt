@@ -6,7 +6,30 @@ import android.database.sqlite.SQLiteDatabase
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 
-enum class Delivery { PENDING, VERIFIED, NO_MATCH, DUPLICATE, REJECTED }
+/**
+ * PENDING: not yet sent. VERIFIED: an order was verified with this payment.
+ * AWAITING: the server has the SMS and waits for the customer to type its TrxID on the pay page.
+ * NO_MATCH: nobody typed that TrxID in time, so no order took this payment (worth a look).
+ * DUPLICATE: the server already had it. REJECTED: the server refused it.
+ * Names are stored in the database as text, so they must not be renamed.
+ */
+enum class Delivery {
+    PENDING, VERIFIED, AWAITING, NO_MATCH, DUPLICATE, REJECTED;
+
+    companion object {
+        fun parse(name: String?): Delivery = entries.firstOrNull { it.name == name } ?: REJECTED
+    }
+}
+
+/** A delivered payment SMS whose order is not verified yet. */
+data class Awaiting(
+    val id: Long,
+    val gateway: String,
+    val trxId: String?,
+    val amount: String?,
+    /** When the server accepted the SMS. */
+    val since: Long,
+)
 
 /** What the UI sees. The raw SMS text is never part of it. */
 data class Message(
@@ -102,6 +125,39 @@ class Outbox private constructor(private val db: AppDb) {
         db.changes.update { it + 1 }
     }
 
+    /**
+     * Moves a message out of AWAITING, once. Returns false if something else already did,
+     * so the caller can tell whether it should announce the result.
+     */
+    fun settleAwaiting(id: Long, state: Delivery): Boolean {
+        val values = ContentValues().apply {
+            put("state", state.name)
+            put("updated", System.currentTimeMillis())
+        }
+        val changed = db.writableDatabase.update(
+            "messages", values, "id = ? AND state = ?", arrayOf(id.toString(), Delivery.AWAITING.name)
+        ) == 1
+        if (changed) db.changes.update { it + 1 }
+        return changed
+    }
+
+    /** Oldest first. These are asked about on the server until the customer verifies them or the time runs out. */
+    fun awaiting(limit: Int): List<Awaiting> =
+        db.readableDatabase.query(
+            "messages", arrayOf("id", "gateway", "trx_id", "amount", "updated"),
+            "state = ?", arrayOf(Delivery.AWAITING.name), null, null, "id ASC", limit.toString()
+        ).use { c ->
+            buildList {
+                while (c.moveToNext()) {
+                    add(Awaiting(c.getLong(0), c.getString(1), c.getString(2), c.getString(3), c.getLong(4)))
+                }
+            }
+        }
+
+    fun awaitingCount(): Int =
+        db.readableDatabase.rawQuery("SELECT COUNT(*) FROM messages WHERE state = 'AWAITING'", null)
+            .use { if (it.moveToFirst()) it.getInt(0) else 0 }
+
     fun recent(limit: Int): List<Message> =
         db.readableDatabase.query(
             "messages",
@@ -118,7 +174,7 @@ class Outbox private constructor(private val db: AppDb) {
                             trxId = c.getString(3),
                             party = c.getString(4),
                             smsTime = c.getLong(5),
-                            state = runCatching { Delivery.valueOf(c.getString(6)) }.getOrDefault(Delivery.REJECTED),
+                            state = Delivery.parse(c.getString(6)),
                             attempts = c.getInt(7),
                             updated = c.getLong(8),
                         )
@@ -132,11 +188,7 @@ class Outbox private constructor(private val db: AppDb) {
         db.readableDatabase.query(
             "messages", arrayOf("state"), "dedupe = ?", arrayOf(db.digest(sender, body)), null, null, null, "1"
         ).use { c ->
-            if (c.moveToFirst()) {
-                runCatching { Delivery.valueOf(c.getString(0)) }.getOrDefault(Delivery.REJECTED)
-            } else {
-                null
-            }
+            if (c.moveToFirst()) Delivery.parse(c.getString(0)) else null
         }
 
     fun pendingCount(): Int =

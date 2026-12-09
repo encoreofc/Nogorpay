@@ -367,7 +367,7 @@ private fun ActivityTab(messages: List<Message>, masked: Boolean) {
     val shown = remember(messages, filter) {
         when (filter) {
             1 -> messages.filter { it.state == Delivery.VERIFIED }
-            2 -> messages.filter { it.state == Delivery.PENDING }
+            2 -> messages.filter { it.state == Delivery.PENDING || it.state == Delivery.AWAITING }
             3 -> messages.filter { it.state == Delivery.NO_MATCH || it.state == Delivery.REJECTED }
             else -> messages
         }
@@ -407,6 +407,7 @@ private fun MessageRow(message: Message, masked: Boolean, expanded: Boolean, onT
     val (label, tone) = when (message.state) {
         Delivery.PENDING -> stringResource(R.string.state_pending) to Tone.Muted
         Delivery.VERIFIED -> stringResource(R.string.state_verified) to Tone.Ok
+        Delivery.AWAITING -> stringResource(R.string.state_awaiting) to Tone.Muted
         Delivery.NO_MATCH -> stringResource(R.string.state_no_match) to Tone.Muted
         Delivery.DUPLICATE -> stringResource(R.string.state_duplicate) to Tone.Muted
         Delivery.REJECTED -> stringResource(R.string.state_rejected) to Tone.Bad

@@ -76,7 +76,8 @@
     <string name="activity_empty">পাওয়া পেমেন্ট এখানে দেখা যাবে।</string>
     <string name="state_pending">পাঠানোর অপেক্ষায়</string>
     <string name="state_verified">যাচাই হয়েছে</string>
-    <string name="state_no_match">মিলে যাওয়া অর্ডার নেই</string>
+    <string name="state_awaiting">কাস্টমারের TrxID-র অপেক্ষায়</string>
+    <string name="state_no_match">কোনো অর্ডারে বসেনি</string>
     <string name="state_duplicate">আগেই নথিভুক্ত</string>
     <string name="state_rejected">গৃহীত হয়নি</string>
     <string name="detail_trx">ট্রানজেকশন আইডি</string>

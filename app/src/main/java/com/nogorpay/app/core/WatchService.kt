@@ -85,6 +85,8 @@ class WatchService : Service() {
         val app = applicationContext
         Diag.setBeat(app)
         runCatching { Inbox.sync(app) }
+        // Does nothing unless a delivered payment is still waiting for its customer.
+        runCatching { Resolver.run(app) }
     }
 
     companion object {
