@@ -1,0 +1,89 @@
+package com.nogorpay.app.core
+
+import android.content.Context
+import android.os.Build
+import androidx.work.BackoffPolicy
+import androidx.work.Constraints
+import androidx.work.CoroutineWorker
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.OutOfQuotaPolicy
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.io.IOException
+import java.util.concurrent.TimeUnit
+
+class DeliveryWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+
+    override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
+        lock.withLock { drain() }
+    }
+
+    private fun drain(): Result {
+        val pairing = SecureStore(applicationContext).load() ?: return Result.success()
+        val outbox = Outbox.get(applicationContext)
+        try {
+            while (true) {
+                val batch = outbox.pending()
+                if (batch.isEmpty()) return Result.success()
+                for (message in batch) {
+                    val payload = JSONObject()
+                        .put("gateway", message.gateway)
+                        .put("sms_sender", message.sender)
+                        .put("raw_sms", message.body)
+                        .put("sms_time", message.smsTime)
+                    val response = ApiClient.post(pairing, "/api/v1/sms/ingest", payload)
+                    when {
+                        response.code == 200 -> outbox.mark(message.id, outcome(response.body))
+                        response.code == 400 || response.code == 413 -> outbox.mark(message.id, Delivery.REJECTED)
+                        // Auth, clock or server problem: keep the message and try later.
+                        else -> return Result.retry()
+                    }
+                }
+            }
+        } catch (e: IOException) {
+            return Result.retry()
+        }
+    }
+
+    private fun outcome(body: JSONObject): Delivery = when {
+        body.optBoolean("matched") -> Delivery.VERIFIED
+        body.optString("reason") == "DUPLICATE" -> Delivery.DUPLICATE
+        body.optString("reason") == "NO_SESSION" -> Delivery.NO_MATCH
+        else -> Delivery.REJECTED
+    }
+
+    companion object {
+        private val lock = Mutex()
+        private val online = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
+
+        fun sendNow(context: Context) {
+            val request = OneTimeWorkRequestBuilder<DeliveryWorker>()
+                .setConstraints(online)
+                .apply {
+                    // Below Android 12, expedited work would require a notification.
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
+                    }
+                }
+                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 15, TimeUnit.SECONDS)
+                .build()
+            // APPEND_OR_REPLACE: a message arriving during a run still gets its own pass.
+            WorkManager.getInstance(context).enqueueUniqueWork("deliver", ExistingWorkPolicy.APPEND_OR_REPLACE, request)
+        }
+
+        /** Safety net for anything left behind. */
+        fun schedule(context: Context) {
+            val request = PeriodicWorkRequestBuilder<DeliveryWorker>(15, TimeUnit.MINUTES).setConstraints(online).build()
+            WorkManager.getInstance(context).enqueueUniquePeriodicWork("sweep", ExistingPeriodicWorkPolicy.KEEP, request)
+        }
+    }
+}
