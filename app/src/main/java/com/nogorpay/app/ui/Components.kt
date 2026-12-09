@@ -5,17 +5,14 @@ import android.content.Context
 import android.content.ContextWrapper
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -23,6 +20,9 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -35,7 +35,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 tailrec fun Context.findActivity(): Activity? = when (this) {
@@ -44,7 +43,7 @@ tailrec fun Context.findActivity(): Activity? = when (this) {
     else -> null
 }
 
-enum class Tone { Normal, Ok, Bad, Muted }
+enum class Tone { Normal, Ok, Warn, Bad, Muted }
 
 @Composable
 fun toneColor(tone: Tone): Color {
@@ -52,20 +51,21 @@ fun toneColor(tone: Tone): Color {
     return when (tone) {
         Tone.Normal -> c.text
         Tone.Ok -> c.ok
+        Tone.Warn -> c.warn
         Tone.Bad -> c.bad
         Tone.Muted -> c.muted
     }
 }
 
+/** A soft surface that groups rows. No outline: depth comes from the surface step, not from borders. */
 @Composable
 fun Panel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     val c = LocalPalette.current
     Surface(
-        shape = RoundedCornerShape(8.dp),
+        shape = RoundedCornerShape(20.dp),
         color = c.surface,
-        border = BorderStroke(1.dp, c.border),
         modifier = modifier.fillMaxWidth(),
-    ) { Column(Modifier.padding(horizontal = 16.dp), content = content) }
+    ) { Column(Modifier.padding(horizontal = 20.dp), content = content) }
 }
 
 @Composable
@@ -75,9 +75,23 @@ fun Hairline() = HorizontalDivider(color = LocalPalette.current.border)
 fun SectionLabel(text: String) {
     Text(
         text,
-        style = MaterialTheme.typography.labelMedium,
+        style = MaterialTheme.typography.labelLarge,
         color = LocalPalette.current.muted,
-        modifier = Modifier.padding(top = 24.dp, bottom = 8.dp),
+        modifier = Modifier.padding(top = 28.dp, bottom = 10.dp),
+    )
+}
+
+@Composable
+fun StatusChip(text: String, tone: Tone) {
+    val col = toneColor(tone)
+    Text(
+        text,
+        color = col,
+        style = MaterialTheme.typography.labelMedium,
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .background(col.copy(alpha = 0.14f))
+            .padding(horizontal = 10.dp, vertical = 4.dp),
     )
 }
 
@@ -119,7 +133,7 @@ fun ToggleRow(title: String, description: String, checked: Boolean, enabled: Boo
             enabled = enabled,
             colors = SwitchDefaults.colors(
                 checkedThumbColor = c.onAccent, checkedTrackColor = c.accent, checkedBorderColor = c.accent,
-                uncheckedThumbColor = c.muted, uncheckedTrackColor = c.bg, uncheckedBorderColor = c.border,
+                uncheckedThumbColor = c.muted, uncheckedTrackColor = c.surface2, uncheckedBorderColor = c.surface2,
             ),
         )
     }
@@ -131,13 +145,13 @@ fun PrimaryButton(text: String, modifier: Modifier = Modifier.fillMaxWidth(), en
     Button(
         onClick = onClick,
         enabled = enabled,
-        shape = RoundedCornerShape(6.dp),
-        modifier = modifier.heightIn(min = 48.dp),
+        shape = RoundedCornerShape(50),
+        modifier = modifier.heightIn(min = 52.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = c.accent, contentColor = c.onAccent,
-            disabledContainerColor = c.border, disabledContentColor = c.muted,
+            disabledContainerColor = c.surface2, disabledContentColor = c.muted,
         ),
-    ) { Text(text) }
+    ) { Text(text, style = MaterialTheme.typography.labelLarge) }
 }
 
 @Composable
@@ -145,31 +159,32 @@ fun SecondaryButton(text: String, modifier: Modifier = Modifier.fillMaxWidth(), 
     val c = LocalPalette.current
     OutlinedButton(
         onClick = onClick,
-        shape = RoundedCornerShape(6.dp),
-        border = BorderStroke(1.dp, c.border),
-        modifier = modifier.heightIn(min = 48.dp),
+        shape = RoundedCornerShape(50),
+        border = BorderStroke(1.dp, if (danger) c.bad.copy(alpha = 0.5f) else c.border),
+        modifier = modifier.heightIn(min = 52.dp),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = if (danger) c.bad else c.text),
-    ) { Text(text) }
+    ) { Text(text, style = MaterialTheme.typography.labelLarge) }
 }
 
 @Composable
 fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
     val c = LocalPalette.current
-    val shape = RoundedCornerShape(6.dp)
-    Row(Modifier.fillMaxWidth().clip(shape).border(1.dp, c.border, shape)) {
+    val pill = RoundedCornerShape(50)
+    Row(Modifier.fillMaxWidth().clip(pill).background(c.surface).padding(4.dp)) {
         options.forEachIndexed { index, label ->
             val on = index == selected
             Box(
                 Modifier
                     .weight(1f)
-                    .background(if (on) c.accent else c.surface)
+                    .clip(pill)
+                    .background(if (on) c.accent else Color.Transparent)
                     .selectable(selected = on, role = Role.RadioButton, onClick = { onSelect(index) })
-                    .heightIn(min = 44.dp),
+                    .heightIn(min = 40.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     label,
-                    style = MaterialTheme.typography.labelMedium,
+                    style = MaterialTheme.typography.labelLarge,
                     color = if (on) c.onAccent else c.muted,
                 )
             }
@@ -177,31 +192,29 @@ fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
     }
 }
 
+/** Material navigation bar: icon, label, ripple and the sliding pill. No divider line above it. */
 @Composable
 fun TabBar(tabs: List<String>, selected: Int, onSelect: (Int) -> Unit) {
     val c = LocalPalette.current
-    Column {
-        Hairline()
-        Row(Modifier.fillMaxWidth().background(c.surface)) {
-            tabs.forEachIndexed { index, title ->
-                val on = index == selected
-                Column(
-                    Modifier
-                        .weight(1f)
-                        .selectable(selected = on, role = Role.Tab, onClick = { onSelect(index) })
-                        .heightIn(min = 56.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    Text(
-                        title,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = if (on) c.text else c.muted,
-                        fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
-                    )
-                    Box(Modifier.padding(top = 6.dp).height(2.dp).width(20.dp).background(if (on) c.ok else Color.Transparent))
-                }
-            }
+    NavigationBar(
+        containerColor = c.bg,
+        contentColor = c.text,
+        tonalElevation = 0.dp,
+        windowInsets = WindowInsets(0, 0, 0, 0),
+    ) {
+        tabs.forEachIndexed { index, title ->
+            val on = index == selected
+            NavigationBarItem(
+                selected = on,
+                onClick = { onSelect(index) },
+                icon = { NavIcon(index, if (on) c.onAccent else c.muted) },
+                label = { Text(title, style = MaterialTheme.typography.labelMedium) },
+                alwaysShowLabel = true,
+                colors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = c.onAccent, selectedTextColor = c.text, indicatorColor = c.accent,
+                    unselectedIconColor = c.muted, unselectedTextColor = c.muted,
+                ),
+            )
         }
     }
 }

@@ -195,4 +195,14 @@
     <string name="watch_text">Reading new bKash, Nagad and Rocket messages</string>
     <string name="alert_title">NogorPay needs attention</string>
     <string name="alert_more">%1$s (and %2$d more)</string>
+    <string name="pill_listening">Listening</string>
+    <string name="label_today">Verified today</string>
+    <string name="today_count">%1$d payments</string>
+    <string name="chart_title">Last 7 days</string>
+    <string name="checks_sub">All system checks passed</string>
+    <string name="checks_show">Show checks</string>
+    <string name="checks_hide">Hide checks</string>
+    <string name="inbox_found">Found</string>
+    <string name="inbox_sent">Sent</string>
+    <string name="inbox_skipped">Skipped</string>
 </resources>

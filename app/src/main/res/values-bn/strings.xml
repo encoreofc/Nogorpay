@@ -193,4 +193,14 @@
     <string name="watch_text">নতুন bKash, Nagad ও Rocket বার্তা পড়া হচ্ছে</string>
     <string name="alert_title">NogorPay-তে মনোযোগ দরকার</string>
     <string name="alert_more">%1$s (আরও %2$d টি)</string>
+    <string name="pill_listening">শুনছে</string>
+    <string name="label_today">আজ যাচাই হয়েছে</string>
+    <string name="today_count">%1$dটি পেমেন্ট</string>
+    <string name="chart_title">গত ৭ দিন</string>
+    <string name="checks_sub">সব সিস্টেম চেক ঠিক আছে</string>
+    <string name="checks_show">চেক দেখুন</string>
+    <string name="checks_hide">চেক লুকান</string>
+    <string name="inbox_found">পাওয়া গেছে</string>
+    <string name="inbox_sent">পাঠানো হয়েছে</string>
+    <string name="inbox_skipped">বাদ গেছে</string>
 </resources>

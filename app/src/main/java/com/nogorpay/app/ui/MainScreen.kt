@@ -2,6 +2,16 @@ package com.nogorpay.app.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
+import com.nogorpay.app.core.CURRENCY
+import com.nogorpay.app.core.Money
+import java.math.BigDecimal
+import java.util.Calendar
+import java.util.Locale
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -10,6 +20,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -146,6 +157,8 @@ fun MainScreen(pairing: Pairing, store: SecureStore, onReset: () -> Unit) {
                     pending = pending,
                     oldest = oldest,
                     lastVerified = messages.firstOrNull { it.state == Delivery.VERIFIED }?.updated,
+                    messages = messages,
+                    masked = ps.maskAmounts,
                     refused = refused,
                     snap = snap,
                     actions = actions,
@@ -189,6 +202,8 @@ private fun OverviewTab(
     pending: Int,
     oldest: Long?,
     lastVerified: Long?,
+    messages: List<Message>,
+    masked: Boolean,
     refused: String?,
     snap: Snapshot,
     actions: SetupActions,
@@ -205,16 +220,58 @@ private fun OverviewTab(
     }
     val issues = readiness.remaining + (if (problem) 1 else 0) + (if (refused != null) 1 else 0) + warnings.size
 
+    val days = remember(messages) { weekBars(messages) }
+    val todayBar = days.last()
+    val todayCount = remember(messages) {
+        val from = startOfDay(System.currentTimeMillis())
+        messages.count { it.state == Delivery.VERIFIED && it.smsTime >= from }
+    }
+    var showChecks by rememberSaveable { mutableStateOf(false) }
+
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
-        Spacer(Modifier.height(20.dp))
-        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge)
-        Text(host, color = c.muted, style = MaterialTheme.typography.bodySmall)
-        Spacer(Modifier.height(16.dp))
+        Row(Modifier.fillMaxWidth().padding(top = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+            StatusPill(
+                if (issues == 0) stringResource(R.string.pill_listening) else stringResource(R.string.overview_attention, issues),
+                if (issues == 0) Tone.Ok else Tone.Bad,
+            )
+        }
+        Spacer(Modifier.height(32.dp))
+        Text(stringResource(R.string.label_today), color = c.muted, style = MaterialTheme.typography.bodyMedium)
+        Spacer(Modifier.height(4.dp))
         Text(
-            if (issues == 0) stringResource(R.string.overview_ready) else stringResource(R.string.overview_attention, issues),
-            color = if (issues == 0) c.ok else c.bad,
-            style = MaterialTheme.typography.titleMedium,
+            buildAnnotatedString {
+                withStyle(SpanStyle(color = c.accent)) { append(CURRENCY) }
+                append(if (masked) "\u2022\u2022\u2022\u2022" else Money.format(BigDecimal.valueOf(todayBar.total)))
+            },
+            style = MaterialTheme.typography.displayLarge,
         )
+        Spacer(Modifier.height(4.dp))
+        Text(
+            stringResource(R.string.today_count, todayCount) + (lastVerified?.let { " \u00B7 " + relativeTime(it) } ?: ""),
+            color = c.muted,
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        Spacer(Modifier.height(24.dp))
+        Panel {
+            Column(Modifier.padding(vertical = 16.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.chart_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                    Text(
+                        if (masked) "$CURRENCY \u2022\u2022\u2022\u2022" else "$CURRENCY ${Money.format(BigDecimal.valueOf(days.sumOf { it.total }))}",
+                        color = c.muted,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+                Spacer(Modifier.height(16.dp))
+                WeekChart(days)
+                val seen = days.flatMap { d -> d.parts.map { it.first } }.distinct()
+                if (seen.isNotEmpty()) {
+                    Spacer(Modifier.height(12.dp))
+                    Legend(seen)
+                }
+            }
+        }
         Spacer(Modifier.height(12.dp))
 
         if (refused != null) {
@@ -261,7 +318,23 @@ private fun OverviewTab(
             Spacer(Modifier.height(12.dp))
         }
 
-        Panel {
+        if (issues == 0) {
+            Panel(Modifier.clip(RoundedCornerShape(20.dp)).clickable { showChecks = !showChecks }) {
+                Row(Modifier.padding(vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.overview_ready), style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.checks_sub), color = c.muted, style = MaterialTheme.typography.bodySmall)
+                    }
+                    Text(
+                        stringResource(if (showChecks) R.string.checks_hide else R.string.checks_show),
+                        color = c.ok,
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+        }
+        if (issues > 0 || showChecks) Panel {
             when (server) {
                 is ServerStatus.Online -> InfoRow(stringResource(R.string.row_server), stringResource(R.string.server_connected), Tone.Ok)
                 is ServerStatus.Problem -> InfoRow(
@@ -408,24 +481,27 @@ private fun MessageRow(message: Message, masked: Boolean, expanded: Boolean, onT
         Delivery.PENDING -> stringResource(R.string.state_pending) to Tone.Muted
         Delivery.VERIFIED -> stringResource(R.string.state_verified) to Tone.Ok
         Delivery.AWAITING -> stringResource(R.string.state_awaiting) to Tone.Muted
-        Delivery.NO_MATCH -> stringResource(R.string.state_no_match) to Tone.Muted
+        Delivery.NO_MATCH -> stringResource(R.string.state_no_match) to Tone.Warn
         Delivery.DUPLICATE -> stringResource(R.string.state_duplicate) to Tone.Muted
         Delivery.REJECTED -> stringResource(R.string.state_rejected) to Tone.Bad
     }
     Column(Modifier.fillMaxWidth().clickable(onClick = onToggle)) {
-        Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            ProviderMark(message.gateway)
+            Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
-                Text(formatAmount(message.amount, masked), fontFamily = FontFamily.Monospace)
+                Text(formatAmount(message.amount, masked), style = MaterialTheme.typography.titleMedium)
                 Text(
                     "${Protocol.gatewayName(message.gateway)} \u00B7 ${formatDateTime(message.smsTime)}",
                     color = c.muted,
                     style = MaterialTheme.typography.bodySmall,
                 )
+                Spacer(Modifier.height(6.dp))
+                StatusChip(label, tone)
             }
-            Text(label, color = toneColor(tone), style = MaterialTheme.typography.bodySmall)
         }
         if (expanded) {
-            Column(Modifier.padding(bottom = 12.dp)) {
+            Column(Modifier.padding(start = 54.dp, bottom = 12.dp)) {
                 message.trxId?.let { Detail(stringResource(R.string.detail_trx), it, mono = true) }
                 message.party?.let { Detail(stringResource(R.string.detail_from), it, mono = true) }
                 if (message.attempts > 0) Detail(stringResource(R.string.detail_attempts), message.attempts.toString())
@@ -466,5 +542,34 @@ private fun WarningRow(
             TextButton(onClick = onAction) { Text(action, color = c.ok) }
             if (secondAction != null) TextButton(onClick = onSecondAction) { Text(secondAction, color = c.muted) }
         }
+    }
+}
+
+private fun startOfDay(ms: Long): Long {
+    val cal = Calendar.getInstance()
+    cal.timeInMillis = ms
+    cal.set(Calendar.HOUR_OF_DAY, 0)
+    cal.set(Calendar.MINUTE, 0)
+    cal.set(Calendar.SECOND, 0)
+    cal.set(Calendar.MILLISECOND, 0)
+    return cal.timeInMillis
+}
+
+/** The last seven days of verified money, split by wallet. Oldest first, today last. */
+private fun weekBars(messages: List<Message>): List<DayBar> {
+    val cal = Calendar.getInstance()
+    val today = startOfDay(System.currentTimeMillis())
+    return (6 downTo 0).map { back ->
+        cal.timeInMillis = today
+        cal.add(Calendar.DAY_OF_YEAR, -back)
+        val from = cal.timeInMillis
+        val label = cal.getDisplayName(Calendar.DAY_OF_WEEK, Calendar.SHORT, Locale.getDefault()) ?: ""
+        cal.add(Calendar.DAY_OF_YEAR, 1)
+        val to = cal.timeInMillis
+        val parts = messages
+            .filter { it.state == Delivery.VERIFIED && it.smsTime >= from && it.smsTime < to }
+            .groupBy { it.gateway }
+            .map { (g, list) -> g to list.sumOf { it.amount?.toBigDecimalOrNull()?.toDouble() ?: 0.0 } }
+        DayBar(label, parts, back == 0)
     }
 }

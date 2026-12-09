@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -120,6 +121,16 @@ fun InboxTab(
                 note?.let {
                     Text(it, color = c.muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
                 }
+                if (list != null && list.isNotEmpty()) {
+                    Spacer(Modifier.height(12.dp))
+                    Panel {
+                        Row(Modifier.padding(vertical = 16.dp)) {
+                            Stat(list.size.toString(), stringResource(R.string.inbox_found))
+                            Stat(list.count { it.incoming && it.state != null }.toString(), stringResource(R.string.inbox_sent))
+                            Stat(list.count { !it.incoming }.toString(), stringResource(R.string.inbox_skipped))
+                        }
+                    }
+                }
                 Spacer(Modifier.height(8.dp))
                 if (list == null) {
                     Text(
@@ -157,25 +168,28 @@ private fun InboxRow(item: InboxItem, masked: Boolean, expanded: Boolean, onTogg
             Delivery.PENDING -> stringResource(R.string.state_pending) to Tone.Muted
             Delivery.VERIFIED -> stringResource(R.string.state_verified) to Tone.Ok
             Delivery.AWAITING -> stringResource(R.string.state_awaiting) to Tone.Muted
-            Delivery.NO_MATCH -> stringResource(R.string.state_no_match) to Tone.Muted
+            Delivery.NO_MATCH -> stringResource(R.string.state_no_match) to Tone.Warn
             Delivery.DUPLICATE -> stringResource(R.string.state_duplicate) to Tone.Muted
             Delivery.REJECTED -> stringResource(R.string.state_rejected) to Tone.Bad
         }
     }
     Column(Modifier.fillMaxWidth().clickable(onClick = onToggle)) {
-        Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            ProviderMark(item.gateway)
+            Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
-                Text(formatAmount(item.amount, masked), fontFamily = FontFamily.Monospace)
+                Text(formatAmount(item.amount, masked), style = MaterialTheme.typography.titleMedium)
                 Text(
                     "${Protocol.gatewayName(item.gateway)} \u00B7 ${formatDateTime(item.time)}",
                     color = c.muted,
                     style = MaterialTheme.typography.bodySmall,
                 )
+                Spacer(Modifier.height(6.dp))
+                StatusChip(label, tone)
             }
-            Text(label, color = toneColor(tone), style = MaterialTheme.typography.bodySmall)
         }
         if (expanded) {
-            Column(Modifier.padding(bottom = 12.dp)) {
+            Column(Modifier.padding(start = 54.dp, bottom = 12.dp)) {
                 item.trxId?.let { InboxDetail(stringResource(R.string.detail_trx), it) }
                 item.party?.let { InboxDetail(stringResource(R.string.detail_from), it) }
             }

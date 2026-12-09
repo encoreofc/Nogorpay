@@ -14,42 +14,51 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-/** Same tokens as the website: neutral surfaces, one restrained accent, hairline borders. */
+/**
+ * Deep emerald ground, one luminous accent. Colour carries meaning:
+ * accent = healthy / verified, warn = needs a look, bad = broken.
+ */
 @Immutable
 class Palette(
     val bg: Color,
     val surface: Color,
+    val surface2: Color,
     val border: Color,
     val text: Color,
     val muted: Color,
     val accent: Color,
     val onAccent: Color,
     val ok: Color,
+    val warn: Color,
     val bad: Color,
     val dark: Boolean,
 )
 
 val DarkPalette = Palette(
-    bg = Color(0xFF0E0F11), surface = Color(0xFF15171A), border = Color(0xFF272A2F),
-    text = Color(0xFFE6E7E9), muted = Color(0xFF8D929A), accent = Color(0xFF2F6F5E),
-    onAccent = Color(0xFFF2F3F4), ok = Color(0xFF4CA585), bad = Color(0xFFC9665D), dark = true,
+    bg = Color(0xFF07221B), surface = Color(0xFF0E3027), surface2 = Color(0xFF16453A), border = Color(0xFF1D4A3E),
+    text = Color(0xFFF2FBF7), muted = Color(0xFF8DB5A6), accent = Color(0xFF2FE0A0), onAccent = Color(0xFF04251B),
+    ok = Color(0xFF2FE0A0), warn = Color(0xFFFFB547), bad = Color(0xFFFF8A80), dark = true,
 )
 
 val LightPalette = Palette(
-    bg = Color(0xFFF6F7F8), surface = Color(0xFFFFFFFF), border = Color(0xFFDCDFE3),
-    text = Color(0xFF15171A), muted = Color(0xFF5E656E), accent = Color(0xFF2F6F5E),
-    onAccent = Color(0xFFFFFFFF), ok = Color(0xFF2A7A5C), bad = Color(0xFFB3453C), dark = false,
+    bg = Color(0xFFF3F8F5), surface = Color(0xFFFFFFFF), surface2 = Color(0xFFE4F0EA), border = Color(0xFFD5E3DC),
+    text = Color(0xFF0B1F18), muted = Color(0xFF55706A), accent = Color(0xFF0F6E4D), onAccent = Color(0xFFFFFFFF),
+    ok = Color(0xFF0A7A52), warn = Color(0xFF8A5200), bad = Color(0xFFB3261E), dark = false,
 )
 
 val LocalPalette = staticCompositionLocalOf { DarkPalette }
 
 private val Type = Typography(
-    titleLarge = TextStyle(fontSize = 18.sp, lineHeight = 26.sp, fontWeight = FontWeight.SemiBold),
-    titleMedium = TextStyle(fontSize = 15.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold),
+    displayLarge = TextStyle(
+        fontSize = 56.sp, lineHeight = 60.sp, fontWeight = FontWeight.SemiBold,
+        letterSpacing = (-2).sp, fontFeatureSettings = "tnum",
+    ),
+    titleLarge = TextStyle(fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.3).sp),
+    titleMedium = TextStyle(fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum"),
     bodyLarge = TextStyle(fontSize = 15.sp, lineHeight = 22.sp),
     bodyMedium = TextStyle(fontSize = 14.sp, lineHeight = 21.sp),
-    bodySmall = TextStyle(fontSize = 12.sp, lineHeight = 18.sp),
-    labelLarge = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium),
+    bodySmall = TextStyle(fontSize = 13.sp, lineHeight = 18.sp),
+    labelLarge = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold),
     labelMedium = TextStyle(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium),
 )
 
