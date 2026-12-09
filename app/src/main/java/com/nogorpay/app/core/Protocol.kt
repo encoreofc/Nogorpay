@@ -13,6 +13,13 @@ object Protocol {
         else -> null
     }
 
+    fun gatewayName(gateway: String): String = when (gateway) {
+        "bkash" -> "bKash"
+        "nagad" -> "Nagad"
+        "rocket" -> "Rocket"
+        else -> gateway
+    }
+
     /** Only incoming-money messages leave the phone. OTPs and others stay. */
     fun looksLikeIncomingPayment(gateway: String, body: String): Boolean {
         val text = body.trim()

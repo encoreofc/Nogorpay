@@ -1,72 +1,81 @@
 package com.nogorpay.app.core
 
 import android.content.Context
-import android.security.keystore.KeyGenParameterSpec
-import android.security.keystore.KeyProperties
 import android.util.Base64
 import org.json.JSONObject
-import java.security.KeyStore
-import javax.crypto.Cipher
-import javax.crypto.KeyGenerator
-import javax.crypto.SecretKey
-import javax.crypto.spec.GCMParameterSpec
+import java.net.URI
 
-data class Pairing(val baseUrl: String, val deviceId: String, val secret: String)
+data class Pairing(val baseUrl: String, val deviceId: String, val secret: String) {
+    val host: String get() = baseUrl.removePrefix("https://")
 
-/** Pairing data encrypted with an AES key that never leaves the Android Keystore. */
+    /** Never print the secret, even by accident in a log. */
+    override fun toString(): String = "Pairing($baseUrl, $deviceId, ***)"
+}
+
+/** Pairing data, encrypted with a Keystore key. Also holds the non-secret "server refused this device" flag. */
 class SecureStore(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences("secure", Context.MODE_PRIVATE)
+    private val vault = Vault(ALIAS)
 
     fun load(): Pairing? = runCatching {
-        val parts = prefs.getString(KEY, null)!!.split(":")
-        val cipher = Cipher.getInstance(TRANSFORM)
-        cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, decode(parts[0])))
-        parse(String(cipher.doFinal(decode(parts[1])), Charsets.UTF_8))
+        parsePairing(vault.open(prefs.getString(KEY, null)!!))
     }.getOrNull()
 
     fun save(pairing: Pairing) {
         val plain = JSONObject()
             .put("u", pairing.baseUrl).put("d", pairing.deviceId).put("s", pairing.secret)
-            .toString().toByteArray(Charsets.UTF_8)
-        val cipher = Cipher.getInstance(TRANSFORM)
-        cipher.init(Cipher.ENCRYPT_MODE, key())
-        prefs.edit().putString(KEY, encode(cipher.iv) + ":" + encode(cipher.doFinal(plain))).apply()
+            .toString()
+        prefs.edit().putString(KEY, vault.seal(plain)).remove(AUTH_FAILURE).commit()
     }
 
-    fun clear() = prefs.edit().clear().apply()
-
-    private fun key(): SecretKey {
-        val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-        (store.getKey(ALIAS, null) as? SecretKey)?.let { return it }
-        val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
-        generator.init(
-            KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
-                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-                .build()
-        )
-        return generator.generateKey()
+    fun clear() {
+        prefs.edit().clear().commit()
+        vault.delete()
     }
 
-    private fun encode(bytes: ByteArray) = Base64.encodeToString(bytes, Base64.NO_WRAP)
-    private fun decode(text: String) = Base64.decode(text, Base64.NO_WRAP)
+    /** Set when the server says this device is revoked or not authorised. Cleared by a successful check. */
+    fun authFailure(): String? = prefs.getString(AUTH_FAILURE, null)
+    fun markAuthFailure(code: String) = prefs.edit().putString(AUTH_FAILURE, code).apply()
+    fun clearAuthFailure() = prefs.edit().remove(AUTH_FAILURE).apply()
+
+    fun hardwareBacked(): Boolean = vault.hardwareBacked()
 
     companion object {
         private const val KEY = "pairing"
+        private const val AUTH_FAILURE = "auth_failure"
         private const val ALIAS = "nogorpay.pairing"
-        private const val TRANSFORM = "AES/GCM/NoPadding"
-
-        fun parseCode(code: String): Pairing? = runCatching {
-            val clean = code.filterNot { it.isWhitespace() }
-            require(clean.startsWith("NP1."))
-            parse(String(Base64.decode(clean.removePrefix("NP1."), Base64.URL_SAFE), Charsets.UTF_8))
-        }.getOrNull()
-
-        private fun parse(json: String): Pairing {
-            val o = JSONObject(json)
-            val pairing = Pairing(o.getString("u"), o.getString("d"), o.getString("s"))
-            require(pairing.baseUrl.startsWith("https://"))
-            return pairing
-        }
     }
+}
+
+private val DEVICE_ID = Regex("^[A-Za-z0-9_-]{8,128}$")
+
+/**
+ * Strict on purpose: the code decides where payment SMS are sent.
+ * HTTPS only, a real hostname, no credentials, no path, no query.
+ */
+private fun parsePairing(json: String): Pairing {
+    val o = JSONObject(json)
+    val uri = URI(o.getString("u"))
+    val host = uri.host
+    require(uri.scheme == "https") { "HTTPS required" }
+    require(!host.isNullOrEmpty() && host.contains('.')) { "Invalid host" }
+    require(uri.userInfo == null && uri.query == null && uri.fragment == null) { "Invalid address" }
+    require(uri.path.isNullOrEmpty() || uri.path == "/") { "Invalid address" }
+    require(uri.port == -1 || uri.port == 443) { "Invalid port" }
+    val id = o.getString("d")
+    val secret = o.getString("s")
+    require(DEVICE_ID.matches(id)) { "Invalid device" }
+    require(secret.length in 32..256 && secret.none { it.isWhitespace() }) { "Invalid secret" }
+    return Pairing("https://" + host.lowercase(), id, secret)
+}
+
+object PairingCode {
+    /** Accepts "NP1." + base64 (URL-safe or standard, padded or not). Returns null if anything is off. */
+    fun parse(code: String): Pairing? = runCatching {
+        val clean = code.filterNot { it.isWhitespace() }
+        require(clean.startsWith("NP1."))
+        val b64 = clean.removePrefix("NP1.").replace('-', '+').replace('_', '/')
+        val padded = b64 + "=".repeat((4 - b64.length % 4) % 4)
+        parsePairing(String(Base64.decode(padded, Base64.DEFAULT), Charsets.UTF_8))
+    }.getOrNull()
 }

@@ -28,11 +28,16 @@ class DeliveryWorker(context: Context, params: WorkerParameters) : CoroutineWork
     }
 
     private fun drain(): Result {
-        val pairing = SecureStore(applicationContext).load() ?: return Result.success()
+        val store = SecureStore(applicationContext)
+        val pairing = store.load() ?: return Result.success()
+        // The server refused this device: retrying only adds failed attempts. Messages wait until it is paired again.
+        if (store.authFailure() != null) return Result.success()
+
         val outbox = Outbox.get(applicationContext)
+        val audit = Audit.get(applicationContext)
         try {
             while (true) {
-                val batch = outbox.pending()
+                val batch = outbox.nextBatch(20)
                 if (batch.isEmpty()) return Result.success()
                 for (message in batch) {
                     val payload = JSONObject()
@@ -42,10 +47,27 @@ class DeliveryWorker(context: Context, params: WorkerParameters) : CoroutineWork
                         .put("sms_time", message.smsTime)
                     val response = ApiClient.post(pairing, "/api/v1/sms/ingest", payload)
                     when {
-                        response.code == 200 -> outbox.mark(message.id, outcome(response.body))
-                        response.code == 400 || response.code == 413 -> outbox.mark(message.id, Delivery.REJECTED)
-                        // Auth, clock or server problem: keep the message and try later.
-                        else -> return Result.retry()
+                        response.code == 200 -> {
+                            val state = outcome(response.body)
+                            outbox.finish(message.id, state)
+                            if (state == Delivery.VERIFIED) {
+                                Notifier.paymentVerified(applicationContext, message.id, message.gateway, message.amount)
+                            }
+                        }
+                        response.code == 400 || response.code == 413 -> {
+                            outbox.finish(message.id, Delivery.REJECTED)
+                            audit.log("delivery_rejected", response.error.ifEmpty { "HTTP ${response.code}" })
+                        }
+                        isAuthFailure(response.error) -> {
+                            store.markAuthFailure(response.error)
+                            audit.log("device_refused", response.error)
+                            return Result.success()
+                        }
+                        // Clock, rate limit or server trouble: keep the message and try again later.
+                        else -> {
+                            outbox.bump(message.id)
+                            return Result.retry()
+                        }
                     }
                 }
             }
@@ -84,6 +106,12 @@ class DeliveryWorker(context: Context, params: WorkerParameters) : CoroutineWork
         fun schedule(context: Context) {
             val request = PeriodicWorkRequestBuilder<DeliveryWorker>(15, TimeUnit.MINUTES).setConstraints(online).build()
             WorkManager.getInstance(context).enqueueUniquePeriodicWork("sweep", ExistingPeriodicWorkPolicy.KEEP, request)
+        }
+
+        fun cancelAll(context: Context) {
+            val manager = WorkManager.getInstance(context)
+            manager.cancelUniqueWork("deliver")
+            manager.cancelUniqueWork("sweep")
         }
     }
 }

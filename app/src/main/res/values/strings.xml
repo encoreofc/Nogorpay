@@ -1,4 +1,151 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">NogorPay</string>
+    <string name="app_name" translatable="false">NogorPay</string>
+
+    <string name="tab_overview">Overview</string>
+    <string name="tab_activity">Activity</string>
+    <string name="tab_settings">Settings</string>
+    <string name="back">Back</string>
+    <string name="cancel">Cancel</string>
+
+    <string name="pair_title">Connect this phone</string>
+    <string name="pair_body">Paste the pairing code from your NogorPay console. This phone will then send incoming payment messages to your server for verification.</string>
+    <string name="pair_code_label">Pairing code</string>
+    <string name="pair_paste">Paste</string>
+    <string name="pair_server">Server</string>
+    <string name="pair_verify_host">Connect only if this is your own server address.</string>
+    <string name="pair_connect">Connect</string>
+    <string name="pair_connecting">Connecting</string>
+    <string name="pair_invalid">This pairing code is not valid</string>
+
+    <string name="setup_title">Prepare this phone</string>
+    <string name="setup_body">Payments are detected reliably only while these are on.</string>
+    <string name="req_sms">SMS access</string>
+    <string name="req_sms_why">Lets the app see new payment messages as they arrive. It cannot read your inbox.</string>
+    <string name="req_battery">Background use</string>
+    <string name="req_battery_why">Stops Android from delaying delivery to your server.</string>
+    <string name="req_time">Automatic date and time</string>
+    <string name="req_time_why">Every request carries a timestamp. A wrong clock makes the server refuse it.</string>
+    <string name="req_notif">Notifications</string>
+    <string name="req_notif_why">Optional. A private alert when a payment is verified.</string>
+    <string name="setup_restricted">If Android blocks the SMS permission: open App info, tap the menu, then choose Allow restricted settings.</string>
+    <string name="setup_brand_title">This phone brand</string>
+    <string name="setup_brand_body">Some brands stop background apps unless auto-start is allowed. In the phone settings, allow auto-start and background activity for NogorPay.</string>
+    <string name="setup_brand_confirm">I have done this</string>
+    <string name="setup_continue">Continue</string>
+    <string name="setup_later">Finish later</string>
+    <string name="setup_lock_hint">App lock can be turned on later in Settings.</string>
+
+    <string name="status_on">On</string>
+    <string name="status_off">Off</string>
+    <string name="status_required">Required</string>
+    <string name="status_allowed">Allowed</string>
+    <string name="status_unrestricted">Unrestricted</string>
+    <string name="status_delayed">May be delayed</string>
+    <string name="status_automatic">Automatic</string>
+    <string name="status_manual">Set manually</string>
+    <string name="action_allow">Allow</string>
+    <string name="action_open_settings">Open settings</string>
+    <string name="action_app_info">Open app info</string>
+    <string name="action_retry">Retry</string>
+
+    <string name="overview_ready">Ready to verify payments</string>
+    <string name="overview_attention">Needs attention: %1$d</string>
+    <string name="row_server">Server</string>
+    <string name="server_connected">Connected</string>
+    <string name="server_checking">Checking</string>
+    <string name="sec_delivery">Delivery</string>
+    <string name="row_queue">Waiting to send</string>
+    <string name="queue_none">Nothing waiting</string>
+    <string name="queue_count">%1$d waiting, oldest %2$s</string>
+    <string name="row_last_verified">Last verified payment</string>
+    <string name="none_yet">None yet</string>
+    <string name="revoked_title">This phone is no longer authorised</string>
+    <string name="revoked_body">The server refused this device. Create a new pairing code in your console and connect again. Messages that were waiting are kept until then.</string>
+    <string name="revoked_action">Connect again</string>
+
+    <string name="err_offline">No connection to the server</string>
+    <string name="err_clock">Phone date and time are wrong</string>
+    <string name="err_revoked">This device was revoked</string>
+    <string name="err_unauthorized">Pairing code is no longer valid</string>
+    <string name="err_too_many">Too many attempts. Wait 15 minutes</string>
+    <string name="err_unknown">Server error (%1$s)</string>
+
+    <string name="filter_all">All</string>
+    <string name="filter_verified">Verified</string>
+    <string name="filter_waiting">Waiting</string>
+    <string name="filter_issues">Issues</string>
+    <string name="activity_empty">Received payments will appear here.</string>
+    <string name="state_pending">Waiting to send</string>
+    <string name="state_verified">Verified</string>
+    <string name="state_no_match">No matching order</string>
+    <string name="state_duplicate">Already recorded</string>
+    <string name="state_rejected">Not accepted</string>
+    <string name="detail_trx">Transaction ID</string>
+    <string name="detail_from">From</string>
+    <string name="detail_attempts">Attempts</string>
+
+    <string name="sec_privacy">Privacy and access</string>
+    <string name="set_lock">App lock</string>
+    <string name="set_lock_desc">Ask for fingerprint, face or screen lock to open the app. Payments are still detected while locked.</string>
+    <string name="set_lock_unavailable">Set a screen lock in Android settings first.</string>
+    <string name="set_timeout">Lock after leaving the app</string>
+    <string name="timeout_now">Now</string>
+    <string name="timeout_30s">30 sec</string>
+    <string name="timeout_1m">1 min</string>
+    <string name="timeout_5m">5 min</string>
+    <string name="set_mask">Hide amounts</string>
+    <string name="set_mask_desc">Shows dots instead of amounts on screen and in notifications.</string>
+    <string name="set_screens">Allow screenshots</string>
+    <string name="set_screens_desc">Off by default. When off, screenshots and the recent-apps preview are blocked.</string>
+    <string name="set_notify">Payment notifications</string>
+    <string name="set_notify_desc">A private alert when a payment is verified.</string>
+    <string name="sec_device">This device</string>
+    <string name="dev_server">Server</string>
+    <string name="dev_id">Device ID</string>
+    <string name="dev_key">Key storage</string>
+    <string name="key_hardware">Hardware-backed</string>
+    <string name="key_software">Software only</string>
+    <string name="dev_version">Version</string>
+    <string name="sec_security">Security</string>
+    <string name="sec_check_log">Security check and log</string>
+    <string name="sec_check_log_desc">Phone checks and recent security events</string>
+    <string name="sec_data">Data</string>
+    <string name="data_clear">Clear activity history</string>
+    <string name="data_clear_desc">Removes finished entries. Messages not yet sent are kept.</string>
+    <string name="data_disconnect">Disconnect this phone</string>
+    <string name="clear_title">Clear activity history?</string>
+    <string name="clear_body">Finished entries are removed from this phone. Your server keeps its own records.</string>
+    <string name="clear_confirm">Clear</string>
+    <string name="disconnect_title">Disconnect this phone?</string>
+    <string name="disconnect_body">Payments will stop being verified. The pairing and any unsent messages are deleted from this phone.</string>
+    <string name="disconnect_confirm">Disconnect</string>
+
+    <string name="sec_check">Phone checks</string>
+    <string name="check_pass">Pass</string>
+    <string name="check_review">Review</string>
+    <string name="check_note">These checks are signals, not guarantees. A rooted phone can hide itself.</string>
+    <string name="chk_screenlock">Screen lock is set</string>
+    <string name="chk_hwkey">Encryption key is hardware-backed</string>
+    <string name="chk_root">Phone is not rooted</string>
+    <string name="chk_debug">Release build</string>
+    <string name="chk_emulator">Runs on a real phone</string>
+    <string name="hint_screenlock">Set a PIN, pattern or password in Android settings. Without it, stored data is much easier to reach.</string>
+    <string name="hint_hwkey">This phone keeps the key in software. Prefer a newer phone for high-value use.</string>
+    <string name="hint_root">Other apps on a rooted phone may be able to read payment data.</string>
+    <string name="hint_debug">This is a debug build. Install the signed release build.</string>
+    <string name="hint_emulator">An emulator cannot receive real payment messages.</string>
+    <string name="sec_log">Security log</string>
+    <string name="log_empty">No events yet.</string>
+
+    <string name="lock_title">Locked</string>
+    <string name="lock_unlock">Unlock</string>
+    <string name="lock_prompt_title">Unlock NogorPay</string>
+    <string name="lock_prompt_subtitle">Confirm it is you to view payments</string>
+    <string name="lock_prompt_confirm">Confirm it is you to change this setting</string>
+
+    <string name="channel_payments">Payments</string>
+    <string name="notif_title">Payment verified</string>
+    <string name="notif_text">%1$s received via %2$s</string>
+    <string name="notif_private">A payment was verified</string>
 </resources>
