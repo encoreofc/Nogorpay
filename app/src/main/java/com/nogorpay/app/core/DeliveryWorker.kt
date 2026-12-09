@@ -24,7 +24,14 @@ import java.util.concurrent.TimeUnit
 class DeliveryWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
-        lock.withLock { drain() }
+        lock.withLock {
+            // Pick up anything the live SMS broadcast missed, send it, then say so if something looks broken.
+            runCatching { Inbox.sync(applicationContext) }
+            val result = drain()
+            runCatching { WatchService.ensureRunning(applicationContext) }
+            runCatching { Health.alertIfNeeded(applicationContext) }
+            result
+        }
     }
 
     private fun drain(): Result {

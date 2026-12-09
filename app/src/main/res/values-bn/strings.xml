@@ -19,7 +19,7 @@
     <string name="setup_title">ফোন প্রস্তুত করুন</string>
     <string name="setup_body">এগুলো চালু থাকলেই পেমেন্ট নির্ভরযোগ্যভাবে শনাক্ত হয়।</string>
     <string name="req_sms">SMS অ্যাক্সেস</string>
-    <string name="req_sms_why">নতুন পেমেন্ট SMS আসামাত্র অ্যাপকে দেখতে দেয়। ইনবক্স পড়তে পারে না।</string>
+    <string name="req_sms_why">নতুন পেমেন্ট SMS আসামাত্র অ্যাপকে দেখতে দেয়।</string>
     <string name="req_battery">ব্যাকগ্রাউন্ডে চলা</string>
     <string name="req_battery_why">আপনার সার্ভারে পাঠাতে Android যেন দেরি না করে।</string>
     <string name="req_time">স্বয়ংক্রিয় তারিখ ও সময়</string>
@@ -146,4 +146,50 @@
     <string name="notif_title">পেমেন্ট যাচাই হয়েছে</string>
     <string name="notif_text">%2$s-এ %1$s পাওয়া গেছে</string>
     <string name="notif_private">একটি পেমেন্ট যাচাই হয়েছে</string>
+
+    <!-- ইনবক্স পড়া, ওয়াচার, সতর্কতা -->
+    <string name="tab_inbox">ইনবক্স</string>
+    <string name="req_inbox">SMS ইনবক্স পড়া</string>
+    <string name="req_inbox_why">ফোনে আগে থেকে থাকা পেমেন্ট SMS অ্যাপ খুঁজে নিতে পারে, তাই Android লাইভ সংকেত আটকালেও কোনোটা বাদ যায় না। শুধু bKash, Nagad ও Rocket-এর বার্তা দেখা হয়।</string>
+    <string name="action_restart">আবার চালু করুন</string>
+    <string name="action_dismiss">বন্ধ করুন</string>
+    <string name="never">কখনো না</string>
+    <string name="row_watcher">ইনবক্স ওয়াচার</string>
+    <string name="watcher_running">চলছে</string>
+    <string name="watcher_stopped">বন্ধ</string>
+    <string name="watcher_needs_inbox">ইনবক্স অনুমতি দরকার</string>
+    <string name="row_last_live">সর্বশেষ লাইভ SMS দেখা</string>
+    <string name="row_inbox_checked">ইনবক্স সর্বশেষ দেখা</string>
+
+    <string name="prob_sms">SMS অনুমতি বন্ধ</string>
+    <string name="prob_inbox">ইনবক্স অনুমতি বন্ধ</string>
+    <string name="prob_battery">ব্যাকগ্রাউন্ডে চলা সীমিত</string>
+    <string name="prob_time">ফোনের ঘড়ি স্বয়ংক্রিয় নয়</string>
+    <string name="prob_refused">সার্ভার এই ফোন গ্রহণ করেনি। আবার সংযুক্ত করুন</string>
+    <string name="prob_watcher">ব্যাকগ্রাউন্ড ওয়াচার বন্ধ হয়ে গেছে</string>
+    <string name="prob_live">Android লাইভ SMS সংকেত আটকাচ্ছে</string>
+    <string name="prob_inbox_error">SMS ইনবক্স পড়া যাচ্ছে না</string>
+    <string name="prob_queue">পেমেন্ট পাঠানো আটকে আছে</string>
+    <string name="warn_watcher_body">Android ব্যাকগ্রাউন্ডে NogorPay বন্ধ করে দিয়েছে, তাই নতুন পেমেন্ট দেরিতে ধরা পড়তে পারে। আবার চালু করুন চাপুন, আর ফোনের সেটিংসে NogorPay-এর জন্য অটো-স্টার্ট ও ব্যাকগ্রাউন্ড অ্যাক্টিভিটি চালু করুন।</string>
+    <string name="warn_live_body">%1$d টি পেমেন্ট SMS লাইভ অ্যাপে পৌঁছায়নি, ইনবক্স থেকে খুঁজে নেওয়া হয়েছে। ফোনের সেটিংসে NogorPay-এর জন্য অটো-স্টার্ট ও ব্যাকগ্রাউন্ড অ্যাক্টিভিটি চালু করুন।</string>
+    <string name="warn_inbox_error_body">অ্যাপ SMS ইনবক্স পড়তে পারেনি। ইনবক্স অনুমতি চালু আছে কি না দেখে আবার চেষ্টা করুন।</string>
+
+    <string name="inbox_sub">এই ফোনে পাওয়া ওয়ালেটের বার্তা। শুধু টাকা-পাওয়ার বার্তা যাচাইয়ের জন্য আপনার সার্ভারে যায়। বার্তার লেখা এখানে দেখানো বা জমানো হয় না।</string>
+    <string name="inbox_need_permission">বার্তা দেখতে ইনবক্স অনুমতি দিন।</string>
+    <string name="inbox_check">এখনই ইনবক্স দেখুন</string>
+    <string name="inbox_checking">দেখা হচ্ছে</string>
+    <string name="inbox_checked">দেখা শেষ। নতুন পেমেন্ট বার্তা পাঠানো হয়েছে: %1$d</string>
+    <string name="inbox_loading">ইনবক্স পড়া হচ্ছে</string>
+    <string name="inbox_empty">bKash, Nagad বা Rocket-এর কোনো বার্তা পাওয়া যায়নি।</string>
+    <string name="inbox_not_sent">পাঠানো হয়নি</string>
+    <string name="inbox_ignored">টাকা-পাওয়ার বার্তা নয়</string>
+
+    <string name="set_watch">ইনবক্স সবসময় দেখা</string>
+    <string name="set_watch_desc">একটা শান্ত নোটিফিকেশন দেখায়, যাতে Android অ্যাপ বন্ধ না করে আর নতুন পেমেন্ট কয়েক সেকেন্ডে ধরা পড়ে।</string>
+    <string name="channel_watch">ওয়াচার</string>
+    <string name="channel_alerts">সতর্কতা</string>
+    <string name="watch_title">NogorPay পেমেন্টের দিকে নজর রাখছে</string>
+    <string name="watch_text">নতুন bKash, Nagad ও Rocket বার্তা পড়া হচ্ছে</string>
+    <string name="alert_title">NogorPay-তে মনোযোগ দরকার</string>
+    <string name="alert_more">%1$s (আরও %2$d টি)</string>
 </resources>

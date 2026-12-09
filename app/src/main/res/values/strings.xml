@@ -21,7 +21,7 @@
     <string name="setup_title">Prepare this phone</string>
     <string name="setup_body">Payments are detected reliably only while these are on.</string>
     <string name="req_sms">SMS access</string>
-    <string name="req_sms_why">Lets the app see new payment messages as they arrive. It cannot read your inbox.</string>
+    <string name="req_sms_why">Lets the app see new payment messages the moment they arrive.</string>
     <string name="req_battery">Background use</string>
     <string name="req_battery_why">Stops Android from delaying delivery to your server.</string>
     <string name="req_time">Automatic date and time</string>
@@ -148,4 +148,50 @@
     <string name="notif_title">Payment verified</string>
     <string name="notif_text">%1$s received via %2$s</string>
     <string name="notif_private">A payment was verified</string>
+
+    <!-- Inbox reading, watcher, warnings -->
+    <string name="tab_inbox">Inbox</string>
+    <string name="req_inbox">Read SMS inbox</string>
+    <string name="req_inbox_why">Lets the app find payment messages already on the phone, so none is missed even if Android blocks the live alert. Only bKash, Nagad and Rocket messages are looked at.</string>
+    <string name="action_restart">Restart</string>
+    <string name="action_dismiss">Dismiss</string>
+    <string name="never">Never</string>
+    <string name="row_watcher">Inbox watcher</string>
+    <string name="watcher_running">Running</string>
+    <string name="watcher_stopped">Stopped</string>
+    <string name="watcher_needs_inbox">Needs inbox access</string>
+    <string name="row_last_live">Last SMS seen live</string>
+    <string name="row_inbox_checked">Inbox last checked</string>
+
+    <string name="prob_sms">SMS permission is off</string>
+    <string name="prob_inbox">Inbox permission is off</string>
+    <string name="prob_battery">Background use is restricted</string>
+    <string name="prob_time">Phone clock is not automatic</string>
+    <string name="prob_refused">The server refused this phone. Connect again</string>
+    <string name="prob_watcher">Background watcher stopped</string>
+    <string name="prob_live">Android is blocking live SMS alerts</string>
+    <string name="prob_inbox_error">Cannot read the SMS inbox</string>
+    <string name="prob_queue">Payments are stuck waiting to send</string>
+    <string name="warn_watcher_body">Android stopped NogorPay in the background, so new payments may be noticed late. Tap Restart, and allow auto-start and background activity for NogorPay in phone settings.</string>
+    <string name="warn_live_body">%1$d payment message(s) never reached the app live. They were found in the inbox instead. Allow auto-start and background activity for NogorPay in phone settings.</string>
+    <string name="warn_inbox_error_body">The app could not read the SMS inbox. Check that inbox access is allowed, then retry.</string>
+
+    <string name="inbox_sub">Wallet messages found on this phone. Only received payments are sent to your server for verification. The message text is never shown or stored here.</string>
+    <string name="inbox_need_permission">Allow inbox access to see messages here.</string>
+    <string name="inbox_check">Check inbox now</string>
+    <string name="inbox_checking">Checking</string>
+    <string name="inbox_checked">Checked. New payment messages sent: %1$d</string>
+    <string name="inbox_loading">Reading the inbox</string>
+    <string name="inbox_empty">No bKash, Nagad or Rocket messages found.</string>
+    <string name="inbox_not_sent">Not sent</string>
+    <string name="inbox_ignored">Not a received payment</string>
+
+    <string name="set_watch">Keep watching the inbox</string>
+    <string name="set_watch_desc">Shows one quiet notification so Android keeps the app alive and new payments are picked up within seconds.</string>
+    <string name="channel_watch">Watcher</string>
+    <string name="channel_alerts">Alerts</string>
+    <string name="watch_title">NogorPay is watching for payments</string>
+    <string name="watch_text">Reading new bKash, Nagad and Rocket messages</string>
+    <string name="alert_title">NogorPay needs attention</string>
+    <string name="alert_more">%1$s (and %2$d more)</string>
 </resources>

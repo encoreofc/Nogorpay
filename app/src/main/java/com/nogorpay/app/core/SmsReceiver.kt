@@ -13,6 +13,8 @@ class SmsReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Telephony.Sms.Intents.SMS_RECEIVED_ACTION) return
         val app = context.applicationContext
+        // Proof that Android delivers live SMS to this app at all. Stores a time only.
+        Diag.liveSeen(app)
         val store = SecureStore(app)
         if (store.load() == null || store.authFailure() != null) return
 

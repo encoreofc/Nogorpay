@@ -56,6 +56,11 @@ fun SetupScreen() {
             )
             Hairline()
             Requirement(
+                stringResource(R.string.req_inbox), stringResource(R.string.req_inbox_why),
+                done = readiness.inbox, optional = false, action = stringResource(R.string.action_allow), onAction = actions.requestInbox,
+            )
+            Hairline()
+            Requirement(
                 stringResource(R.string.req_battery), stringResource(R.string.req_battery_why),
                 done = readiness.battery, optional = false, action = stringResource(R.string.action_open_settings), onAction = actions.openBattery,
             )
@@ -71,7 +76,7 @@ fun SetupScreen() {
             )
         }
 
-        if (!readiness.sms) {
+        if (!readiness.sms || !readiness.inbox) {
             Spacer(Modifier.height(8.dp))
             Text(stringResource(R.string.setup_restricted), color = c.muted, style = MaterialTheme.typography.bodySmall)
             TextButton(onClick = actions.openAppInfo) { Text(stringResource(R.string.action_app_info), color = c.ok) }

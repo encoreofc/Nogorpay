@@ -38,21 +38,28 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import com.nogorpay.app.R
 import com.nogorpay.app.core.Delivery
 import com.nogorpay.app.core.DeliveryWorker
+import com.nogorpay.app.core.Diag
+import com.nogorpay.app.core.Health
+import com.nogorpay.app.core.Inbox
 import com.nogorpay.app.core.Message
 import com.nogorpay.app.core.Outbox
 import com.nogorpay.app.core.Pairing
 import com.nogorpay.app.core.Permissions
 import com.nogorpay.app.core.Prefs
+import com.nogorpay.app.core.Problem
 import com.nogorpay.app.core.Protocol
 import com.nogorpay.app.core.Readiness
 import com.nogorpay.app.core.SecureStore
 import com.nogorpay.app.core.Server
 import com.nogorpay.app.core.ServerStatus
+import com.nogorpay.app.core.Snapshot
+import com.nogorpay.app.core.WatchService
 import com.nogorpay.app.core.formatAmount
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
-private enum class Tab { Overview, Activity, Settings }
+private enum class Tab { Overview, Activity, Inbox, Settings }
 
 private const val STALE_MS = 10 * 60 * 1000L
 
@@ -73,6 +80,8 @@ fun MainScreen(pairing: Pairing, store: SecureStore, onReset: () -> Unit) {
     var pending by remember { mutableIntStateOf(0) }
     var oldest by remember { mutableStateOf<Long?>(null) }
     var refused by remember { mutableStateOf(store.authFailure()) }
+    var snap by remember { mutableStateOf(Snapshot(emptyList(), 0L, 0L, 0)) }
+    var tick by remember { mutableIntStateOf(0) }
     val actions = rememberSetupActions { readiness = Permissions.read(context) }
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
@@ -98,9 +107,29 @@ fun MainScreen(pairing: Pairing, store: SecureStore, onReset: () -> Unit) {
         refused = store.authFailure()
     }
 
+    // Every visit and every permission change: make sure the watcher runs and the inbox has been read.
+    LaunchedEffect(refresh, readiness) {
+        withContext(Dispatchers.IO) {
+            WatchService.ensureRunning(context)
+            Inbox.sync(context)
+        }
+        snap = withContext(Dispatchers.IO) { Health.snapshot(context) }
+    }
+    // Keeps the warnings honest while the screen stays open.
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(15_000)
+            tick++
+        }
+    }
+    LaunchedEffect(tick, version) {
+        snap = withContext(Dispatchers.IO) { Health.snapshot(context) }
+    }
+
     val tabs = listOf(
         stringResource(R.string.tab_overview),
         stringResource(R.string.tab_activity),
+        stringResource(R.string.tab_inbox),
         stringResource(R.string.tab_settings),
     )
 
@@ -118,11 +147,27 @@ fun MainScreen(pairing: Pairing, store: SecureStore, onReset: () -> Unit) {
                     oldest = oldest,
                     lastVerified = messages.firstOrNull { it.state == Delivery.VERIFIED }?.updated,
                     refused = refused,
+                    snap = snap,
                     actions = actions,
                     onRetry = { refresh++ },
+                    onRestartWatcher = {
+                        WatchService.ensureRunning(context)
+                        refresh++
+                    },
+                    onDismissMissed = {
+                        Diag.ackMissed(context)
+                        tick++
+                    },
                     onReset = onReset,
                 )
                 Tab.Activity -> ActivityTab(messages, ps.maskAmounts)
+                Tab.Inbox -> InboxTab(
+                    readiness = readiness,
+                    snap = snap,
+                    masked = ps.maskAmounts,
+                    onAllow = actions.requestInbox,
+                    onChecked = { tick++ },
+                )
                 Tab.Settings -> SettingsTab(
                     pairing = pairing,
                     store = store,
@@ -145,13 +190,20 @@ private fun OverviewTab(
     oldest: Long?,
     lastVerified: Long?,
     refused: String?,
+    snap: Snapshot,
     actions: SetupActions,
     onRetry: () -> Unit,
+    onRestartWatcher: () -> Unit,
+    onDismissMissed: () -> Unit,
     onReset: () -> Unit,
 ) {
     val c = LocalPalette.current
     val problem = server is ServerStatus.Problem
-    val issues = readiness.remaining + (if (problem) 1 else 0) + (if (refused != null) 1 else 0)
+    // The permission rows below already show their own problems. These are the ones that need a sentence.
+    val warnings = snap.problems.filter {
+        it == Problem.WATCHER_STOPPED || it == Problem.LIVE_BLOCKED || it == Problem.INBOX_ERROR
+    }
+    val issues = readiness.remaining + (if (problem) 1 else 0) + (if (refused != null) 1 else 0) + warnings.size
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
         Spacer(Modifier.height(20.dp))
@@ -178,6 +230,37 @@ private fun OverviewTab(
             Spacer(Modifier.height(12.dp))
         }
 
+        if (warnings.isNotEmpty()) {
+            Panel {
+                warnings.forEachIndexed { index, warning ->
+                    if (index > 0) Hairline()
+                    when (warning) {
+                        Problem.WATCHER_STOPPED -> WarningRow(
+                            title = stringResource(R.string.prob_watcher),
+                            body = stringResource(R.string.warn_watcher_body),
+                            action = stringResource(R.string.action_restart),
+                            onAction = onRestartWatcher,
+                        )
+                        Problem.LIVE_BLOCKED -> WarningRow(
+                            title = stringResource(R.string.prob_live),
+                            body = stringResource(R.string.warn_live_body, snap.missed),
+                            action = stringResource(R.string.action_app_info),
+                            onAction = actions.openAppInfo,
+                            secondAction = stringResource(R.string.action_dismiss),
+                            onSecondAction = onDismissMissed,
+                        )
+                        else -> WarningRow(
+                            title = stringResource(R.string.prob_inbox_error),
+                            body = stringResource(R.string.warn_inbox_error_body),
+                            action = stringResource(R.string.action_retry),
+                            onAction = onRetry,
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+        }
+
         Panel {
             when (server) {
                 is ServerStatus.Online -> InfoRow(stringResource(R.string.row_server), stringResource(R.string.server_connected), Tone.Ok)
@@ -193,6 +276,13 @@ private fun OverviewTab(
                 stringResource(if (readiness.sms) R.string.status_allowed else R.string.status_required),
                 if (readiness.sms) Tone.Ok else Tone.Bad,
                 if (readiness.sms) null else stringResource(R.string.action_allow), actions.requestSms,
+            )
+            Hairline()
+            InfoRow(
+                stringResource(R.string.req_inbox),
+                stringResource(if (readiness.inbox) R.string.status_allowed else R.string.status_required),
+                if (readiness.inbox) Tone.Ok else Tone.Bad,
+                if (readiness.inbox) null else stringResource(R.string.action_allow), actions.requestInbox,
             )
             Hairline()
             InfoRow(
@@ -216,7 +306,7 @@ private fun OverviewTab(
                 if (readiness.notifications) null else stringResource(R.string.action_allow), actions.requestNotifications,
             )
         }
-        if (!readiness.sms) {
+        if (!readiness.sms || !readiness.inbox) {
             Text(
                 stringResource(R.string.setup_restricted),
                 color = c.muted,
@@ -239,6 +329,30 @@ private fun OverviewTab(
             InfoRow(
                 stringResource(R.string.row_last_verified),
                 if (lastVerified == null) stringResource(R.string.none_yet) else relativeTime(lastVerified),
+            )
+            Hairline()
+            val watcherStopped = Problem.WATCHER_STOPPED in snap.problems
+            InfoRow(
+                stringResource(R.string.row_watcher),
+                when {
+                    !readiness.inbox -> stringResource(R.string.watcher_needs_inbox)
+                    watcherStopped -> stringResource(R.string.watcher_stopped)
+                    else -> stringResource(R.string.watcher_running)
+                },
+                when {
+                    !readiness.inbox || watcherStopped -> Tone.Bad
+                    else -> Tone.Ok
+                },
+            )
+            Hairline()
+            InfoRow(
+                stringResource(R.string.row_last_live),
+                if (snap.liveAt == 0L) stringResource(R.string.never) else relativeTime(snap.liveAt),
+            )
+            Hairline()
+            InfoRow(
+                stringResource(R.string.row_inbox_checked),
+                if (snap.checkedAt == 0L) stringResource(R.string.never) else relativeTime(snap.checkedAt),
             )
         }
         Spacer(Modifier.height(24.dp))
@@ -330,5 +444,26 @@ private fun Detail(label: String, value: String, mono: Boolean = false) {
             style = MaterialTheme.typography.bodySmall,
             fontFamily = if (mono) FontFamily.Monospace else FontFamily.Default,
         )
+    }
+}
+
+@Composable
+private fun WarningRow(
+    title: String,
+    body: String,
+    action: String,
+    onAction: () -> Unit,
+    secondAction: String? = null,
+    onSecondAction: () -> Unit = {},
+) {
+    val c = LocalPalette.current
+    Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
+        Text(title, color = c.bad)
+        Spacer(Modifier.height(4.dp))
+        Text(body, color = c.muted, style = MaterialTheme.typography.bodySmall)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = onAction) { Text(action, color = c.ok) }
+            if (secondAction != null) TextButton(onClick = onSecondAction) { Text(secondAction, color = c.muted) }
+        }
     }
 }

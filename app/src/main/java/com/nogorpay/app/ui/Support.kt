@@ -44,6 +44,7 @@ fun needsBrandStep(): Boolean = Build.MANUFACTURER.lowercase(Locale.ROOT) in Agg
 
 class SetupActions(
     val requestSms: () -> Unit,
+    val requestInbox: () -> Unit,
     val requestNotifications: () -> Unit,
     val openBattery: () -> Unit,
     val openTime: () -> Unit,
@@ -54,10 +55,12 @@ class SetupActions(
 fun rememberSetupActions(onChanged: () -> Unit): SetupActions {
     val context = LocalContext.current
     val sms = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { onChanged() }
+    val inbox = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { onChanged() }
     val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { onChanged() }
-    return remember(sms, notifications, context) {
+    return remember(sms, inbox, notifications, context) {
         SetupActions(
             requestSms = { sms.launch(Manifest.permission.RECEIVE_SMS) },
+            requestInbox = { inbox.launch(Manifest.permission.READ_SMS) },
             requestNotifications = {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     notifications.launch(Manifest.permission.POST_NOTIFICATIONS)

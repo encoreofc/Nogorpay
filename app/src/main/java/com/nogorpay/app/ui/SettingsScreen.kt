@@ -33,6 +33,7 @@ import com.nogorpay.app.core.Pairing
 import com.nogorpay.app.core.PrefsState
 import com.nogorpay.app.core.Prefs
 import com.nogorpay.app.core.SecureStore
+import com.nogorpay.app.core.WatchService
 
 private val TimeoutValues = listOf(0L, 30_000L, 60_000L, 300_000L)
 
@@ -109,6 +110,16 @@ fun SettingsTab(pairing: Pairing, store: SecureStore, ps: PrefsState, onSecurity
                 description = stringResource(R.string.set_notify_desc),
                 checked = ps.notifyPayments,
             ) { value -> prefs.update { it.copy(notifyPayments = value) } }
+            Hairline()
+            ToggleRow(
+                title = stringResource(R.string.set_watch),
+                description = stringResource(R.string.set_watch_desc),
+                checked = ps.watchInbox,
+            ) { value ->
+                prefs.update { it.copy(watchInbox = value) }
+                audit.log("watcher", if (value) "on" else "off")
+                if (value) WatchService.ensureRunning(context) else WatchService.stop(context)
+            }
         }
 
         SectionLabel(stringResource(R.string.sec_device))

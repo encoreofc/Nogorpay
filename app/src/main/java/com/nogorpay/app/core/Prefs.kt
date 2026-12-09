@@ -14,6 +14,8 @@ data class PrefsState(
     val notifyPayments: Boolean = true,
     val setupSeen: Boolean = false,
     val oemConfirmed: Boolean = false,
+    /** Keeps the inbox watcher running (shows one quiet notification). On by default. */
+    val watchInbox: Boolean = true,
 )
 
 /** App settings. Nothing secret lives here. */
@@ -33,6 +35,7 @@ class Prefs private constructor(context: Context) {
             .putBoolean("notify", next.notifyPayments)
             .putBoolean("setup_seen", next.setupSeen)
             .putBoolean("oem_confirmed", next.oemConfirmed)
+            .putBoolean("watch_inbox", next.watchInbox)
             .apply()
         _state.value = next
     }
@@ -45,6 +48,7 @@ class Prefs private constructor(context: Context) {
         notifyPayments = sp.getBoolean("notify", true),
         setupSeen = sp.getBoolean("setup_seen", false),
         oemConfirmed = sp.getBoolean("oem_confirmed", false),
+        watchInbox = sp.getBoolean("watch_inbox", true),
     )
 
     companion object {

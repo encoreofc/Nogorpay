@@ -18,8 +18,10 @@ import com.nogorpay.app.core.AppLock
 import com.nogorpay.app.core.Audit
 import com.nogorpay.app.core.DeliveryWorker
 import com.nogorpay.app.core.Outbox
+import com.nogorpay.app.core.Diag
 import com.nogorpay.app.core.Prefs
 import com.nogorpay.app.core.SecureStore
+import com.nogorpay.app.core.WatchService
 
 @Composable
 fun App() {
@@ -38,6 +40,8 @@ fun App() {
         store.clear()
         Outbox.get(context).clearAll()
         DeliveryWorker.cancelAll(context)
+        WatchService.stop(context)
+        Diag.clear(context)
         prefs.update { it.copy(setupSeen = false) }
         pairing = null
     }
@@ -51,6 +55,7 @@ fun App() {
                     store.save(paired)
                     audit.log("pair", paired.host)
                     DeliveryWorker.schedule(context)
+                    WatchService.ensureRunning(context)
                     pairing = paired
                 }
                 !ps.setupSeen -> SetupScreen()

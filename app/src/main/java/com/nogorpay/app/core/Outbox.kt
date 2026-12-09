@@ -127,6 +127,18 @@ class Outbox private constructor(private val db: AppDb) {
             }
         }
 
+    /** What became of this exact message, or null if it never entered the queue. Matches on a hash, not on text. */
+    fun stateOf(sender: String, body: String): Delivery? =
+        db.readableDatabase.query(
+            "messages", arrayOf("state"), "dedupe = ?", arrayOf(db.digest(sender, body)), null, null, null, "1"
+        ).use { c ->
+            if (c.moveToFirst()) {
+                runCatching { Delivery.valueOf(c.getString(0)) }.getOrDefault(Delivery.REJECTED)
+            } else {
+                null
+            }
+        }
+
     fun pendingCount(): Int =
         db.readableDatabase.rawQuery("SELECT COUNT(*) FROM messages WHERE state = 'PENDING'", null)
             .use { if (it.moveToFirst()) it.getInt(0) else 0 }
