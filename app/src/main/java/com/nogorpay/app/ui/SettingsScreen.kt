@@ -40,6 +40,7 @@ private val TimeoutValues = listOf(0L, 30_000L, 60_000L, 300_000L)
 @Composable
 fun SettingsTab(pairing: Pairing, store: SecureStore, ps: PrefsState, onSecurity: () -> Unit, onReset: () -> Unit) {
     val c = LocalPalette.current
+    val haptics = LocalHaptics.current
     val context = LocalContext.current
     val prefs = remember { Prefs.get(context) }
     val audit = remember { Audit.get(context) }
@@ -104,6 +105,12 @@ fun SettingsTab(pairing: Pairing, store: SecureStore, ps: PrefsState, onSecurity
                 prefs.update { it.copy(allowScreenshots = value) }
                 audit.log("screenshots", if (value) "allowed" else "blocked")
             }
+            Hairline()
+            ToggleRow(
+                title = stringResource(R.string.set_haptics),
+                description = stringResource(R.string.set_haptics_desc),
+                checked = haptics.enabled,
+            ) { value -> haptics.update(value) }
             Hairline()
             ToggleRow(
                 title = stringResource(R.string.set_notify),

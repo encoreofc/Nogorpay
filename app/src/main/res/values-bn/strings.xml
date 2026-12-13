@@ -212,4 +212,16 @@
     <string name="chart_avg">ড্যাশ লাইনটি দৈনিক গড়</string>
     <string name="day_today">আজ</string>
     <string name="day_yesterday">গতকাল</string>
+    <string name="pair_trust1_t">প্রতিটি অনুরোধ সই করা</string>
+    <string name="pair_trust1_b">এই ফোনের কী দিয়ে সই করা বার্তাই শুধু আপনার সার্ভার নেয়। ফোন সমর্থন করলে কী-টি সুরক্ষিত হার্ডওয়্যারে থাকে।</string>
+    <string name="pair_trust2_t">শুধু টাকা-পাওয়ার বার্তা যায়</string>
+    <string name="pair_trust2_b">শুধু টাকা পাওয়ার বার্তা পাঠানো হয়। OTP আর ব্যক্তিগত মেসেজ এই ফোনেই থাকে।</string>
+    <string name="pair_trust3_t">অ্যাপে কিছু জমা থাকে না</string>
+    <string name="pair_trust3_b">মেসেজের লেখা এই অ্যাপে কখনো দেখানো বা জমা রাখা হয় না।</string>
+    <string name="pair_secret_warning">এই কোডে এই ফোনের গোপন কী আছে। কাউকে দেবেন না।</string>
+    <string name="set_haptics">ট্যাপে কম্পন</string>
+    <string name="set_haptics_desc">ট্যাপ করলে হালকা কম্পন হবে।</string>
+    <string name="nudge_lock_t">পেমেন্টের তথ্য সুরক্ষিত রাখুন</string>
+    <string name="nudge_lock_b">অ্যাপ লক চালু করুন, যাতে শুধু আপনিই অ্যাপ খুলতে পারেন।</string>
+    <string name="nudge_lock_a">চালু করুন</string>
 </resources>

@@ -7,7 +7,11 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import android.content.Context
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
@@ -98,7 +102,10 @@ fun NogorTheme(content: @Composable () -> Unit) {
             surface = p.surface, onSurface = p.text, onSurfaceVariant = p.muted, outline = p.border, error = p.bad,
         )
     }
-    CompositionLocalProvider(LocalPalette provides p) {
+    val view = LocalView.current
+    val context = LocalContext.current
+    val haptics = remember(view) { Haptics(view, context.getSharedPreferences("nogorpay_ui", Context.MODE_PRIVATE)) }
+    CompositionLocalProvider(LocalPalette provides p, LocalHaptics provides haptics) {
         MaterialTheme(colorScheme = scheme, typography = Type, content = content)
     }
 }

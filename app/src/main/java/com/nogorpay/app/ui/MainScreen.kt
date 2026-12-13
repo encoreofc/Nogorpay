@@ -4,12 +4,16 @@ import androidx.activity.compose.BackHandler
 import android.content.Context
 import android.text.format.DateUtils
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import java.text.SimpleDateFormat
 import java.util.Date
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -169,6 +173,8 @@ fun MainScreen(pairing: Pairing, store: SecureStore, onReset: () -> Unit) {
                     lastVerified = messages.firstOrNull { it.state == Delivery.VERIFIED }?.updated,
                     messages = messages,
                     masked = ps.maskAmounts,
+                    lockOff = !ps.lockEnabled,
+                    onOpenSettings = { tab = Tab.Settings },
                     refused = refused,
                     snap = snap,
                     actions = actions,
@@ -214,6 +220,8 @@ private fun OverviewTab(
     lastVerified: Long?,
     messages: List<Message>,
     masked: Boolean,
+    lockOff: Boolean,
+    onOpenSettings: () -> Unit,
     refused: String?,
     snap: Snapshot,
     actions: SetupActions,
@@ -265,6 +273,20 @@ private fun OverviewTab(
             onClick = if (issues == 0) ({ showChecks = !showChecks }) else null,
         )
         Spacer(Modifier.height(12.dp))
+        if (lockOff) {
+            Panel {
+                Row(Modifier.padding(vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.nudge_lock_t), style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.nudge_lock_b), color = c.muted, style = MaterialTheme.typography.bodySmall)
+                    }
+                    TextButton(onClick = onOpenSettings) {
+                        Text(stringResource(R.string.nudge_lock_a), color = c.ok, style = MaterialTheme.typography.labelLarge)
+                    }
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+        }
 
         if (refused != null) {
             Panel {
@@ -371,12 +393,21 @@ private fun OverviewTab(
             Column(Modifier.padding(vertical = 20.dp)) {
                 Text(stringResource(R.string.label_today), color = c.muted, style = MaterialTheme.typography.bodyMedium)
                 Spacer(Modifier.height(4.dp))
+                val figure = if (masked) "\u2022\u2022\u2022\u2022" else Money.format(BigDecimal.valueOf(counted.toDouble()))
+                val fs = when {
+                    figure.length <= 8 -> 48.sp
+                    figure.length <= 10 -> 42.sp
+                    figure.length <= 12 -> 34.sp
+                    else -> 28.sp
+                }
                 Text(
                     buildAnnotatedString {
                         withStyle(SpanStyle(color = c.muted, fontWeight = FontWeight.Normal)) { append(CURRENCY) }
-                        append(if (masked) "\u2022\u2022\u2022\u2022" else Money.format(BigDecimal.valueOf(counted.toDouble())))
+                        append(figure)
                     },
-                    style = MaterialTheme.typography.displayLarge,
+                    style = MaterialTheme.typography.displayLarge.copy(fontSize = fs, lineHeight = fs * 1.15f),
+                    maxLines = 1,
+                    softWrap = false,
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
@@ -415,7 +446,8 @@ private fun OverviewTab(
             .sortedByDescending { it.second }
         val weekTotal = byWallet.sumOf { it.second }
         if (weekTotal > 0.0) {
-            Panel {
+            val enter = remember { MutableTransitionState(false).apply { targetState = true } }
+            AnimatedVisibility(visibleState = enter, enter = fadeIn(tween(350)) + expandVertically(tween(350))) { Panel {
                 Column(Modifier.padding(vertical = 20.dp)) {
                     Text(stringResource(R.string.wallets_title), style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.height(14.dp))
@@ -436,7 +468,7 @@ private fun OverviewTab(
                         }
                     }
                 }
-            }
+            } }
         }
 
         SectionLabel(stringResource(R.string.sec_delivery))
@@ -539,7 +571,7 @@ private fun MessageRow(message: Message, masked: Boolean, expanded: Boolean, onT
         Delivery.DUPLICATE -> stringResource(R.string.state_duplicate) to Tone.Muted
         Delivery.REJECTED -> stringResource(R.string.state_rejected) to Tone.Bad
     }
-    Column(Modifier.fillMaxWidth().clickable(onClick = onToggle)) {
+    Column(Modifier.fillMaxWidth().softClick(pressedScale = 1f, onClick = onToggle)) {
         Row(Modifier.fillMaxWidth().padding(vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             ProviderMark(message.gateway)
             Spacer(Modifier.width(14.dp))

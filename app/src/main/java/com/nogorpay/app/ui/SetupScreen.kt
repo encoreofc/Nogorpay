@@ -1,6 +1,16 @@
 package com.nogorpay.app.ui
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -46,8 +56,18 @@ fun SetupScreen() {
         Spacer(Modifier.height(32.dp))
         Text(stringResource(R.string.setup_title), style = MaterialTheme.typography.headlineMedium)
         Spacer(Modifier.height(6.dp))
-        Text(stringResource(R.string.setup_body), color = c.muted)
-        Spacer(Modifier.height(16.dp))
+        Text(stringResource(R.string.setup_body), color = c.muted, style = MaterialTheme.typography.bodyLarge)
+        Spacer(Modifier.height(20.dp))
+        val doneCount = listOf(readiness.sms, readiness.inbox, readiness.battery, readiness.autoTime).count { it }
+        val frac by animateFloatAsState(doneCount / 4f, tween(500), label = "setup")
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f).height(8.dp).clip(RoundedCornerShape(50)).background(c.surface2)) {
+                Box(Modifier.fillMaxWidth(frac).fillMaxHeight().background(c.accent))
+            }
+            Spacer(Modifier.width(12.dp))
+            Text("$doneCount/4", color = c.muted, style = MaterialTheme.typography.labelLarge)
+        }
+        Spacer(Modifier.height(20.dp))
 
         Panel {
             Requirement(
@@ -112,17 +132,17 @@ fun SetupScreen() {
 @Composable
 private fun Requirement(title: String, why: String, done: Boolean, optional: Boolean, action: String, onAction: () -> Unit) {
     val c = LocalPalette.current
-    Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(title, modifier = Modifier.weight(1f))
-            val (label, color) = when {
-                done -> stringResource(R.string.status_on) to c.ok
-                optional -> stringResource(R.string.status_off) to c.muted
-                else -> stringResource(R.string.status_required) to c.bad
+    Row(Modifier.fillMaxWidth().padding(vertical = 14.dp), verticalAlignment = Alignment.Top) {
+        CheckDot(done)
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+            Text(why, color = c.muted, style = MaterialTheme.typography.bodySmall)
+            if (!done) {
+                TextButton(onClick = onAction, contentPadding = PaddingValues(0.dp)) {
+                    Text(action, color = c.ok, style = MaterialTheme.typography.labelLarge)
+                }
             }
-            Text(label, color = color, style = MaterialTheme.typography.labelMedium)
         }
-        Text(why, color = c.muted, style = MaterialTheme.typography.bodySmall)
-        if (!done) TextButton(onClick = onAction) { Text(action, color = c.ok) }
     }
 }

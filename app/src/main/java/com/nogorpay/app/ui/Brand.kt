@@ -1,6 +1,16 @@
 package com.nogorpay.app.ui
 
+import android.view.WindowManager
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.graphics.PathFillType
+import androidx.compose.ui.graphics.PathMeasure
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.vector.PathParser
+import com.nogorpay.app.core.Prefs
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -96,80 +106,108 @@ fun ProviderMark(gateway: String, size: Dp = 40.dp) {
     }
 }
 
+/** Solid, filled tab icons. Colour comes from the caller so selection can fade between tones. */
 @Composable
-fun NavIcon(index: Int, tint: Color, selected: Boolean = false) {
-    val cut = LocalPalette.current.accentContainer
+fun NavIcon(index: Int, tint: Color) {
     Canvas(Modifier.size(24.dp)) {
         val s = size.width / 24f
-        val st = Stroke(width = (if (selected) 2.4f else 2f) * s, cap = StrokeCap.Round, join = StrokeJoin.Round)
-        fun p(x: Float, y: Float) = Offset(x * s, y * s)
+        fun rr(x: Float, y: Float, w: Float, h: Float, r: Float) =
+            RoundRect(x * s, y * s, (x + w) * s, (y + h) * s, CornerRadius(r * s))
         when (index) {
             0 -> listOf(3f to 3f, 14f to 3f, 3f to 14f, 14f to 14f).forEach { (x, y) ->
-                if (selected) drawRoundRect(tint, p(x, y), Size(7f * s, 7f * s), CornerRadius(2f * s), style = Fill)
-                else drawRoundRect(tint, p(x, y), Size(7f * s, 7f * s), CornerRadius(2f * s), style = st)
+                drawRoundRect(tint, Offset(x * s, y * s), Size(7f * s, 7f * s), CornerRadius(2.2f * s))
             }
             1 -> drawPath(
                 Path().apply {
-                    moveTo(3f * s, 12f * s); lineTo(7f * s, 12f * s); lineTo(10f * s, 5f * s)
-                    lineTo(14f * s, 19f * s); lineTo(17f * s, 12f * s); lineTo(21f * s, 12f * s)
+                    fillType = PathFillType.EvenOdd
+                    addRoundRect(rr(4.5f, 2.5f, 15f, 19f, 3f))
+                    addRoundRect(rr(8f, 7f, 8f, 1.8f, 0.9f))
+                    addRoundRect(rr(8f, 11f, 8f, 1.8f, 0.9f))
+                    addRoundRect(rr(8f, 15f, 5f, 1.8f, 0.9f))
                 },
-                tint, style = st,
+                tint,
             )
-            2 -> {
-                val tray = Path().apply {
-                    moveTo(3f * s, 13f * s); lineTo(6f * s, 5f * s); lineTo(18f * s, 5f * s); lineTo(21f * s, 13f * s)
+            2 -> drawPath(
+                Path().apply {
+                    fillType = PathFillType.EvenOdd
+                    moveTo(3f * s, 13f * s); lineTo(6f * s, 4.5f * s); lineTo(18f * s, 4.5f * s); lineTo(21f * s, 13f * s)
                     lineTo(21f * s, 19f * s); lineTo(3f * s, 19f * s); close()
-                }
-                if (selected) drawPath(tray, tint, style = Fill)
-                drawPath(tray, tint, style = st)
-                drawPath(
-                    Path().apply {
-                        moveTo(3f * s, 13f * s); lineTo(8f * s, 13f * s); lineTo(9.5f * s, 16f * s)
-                        lineTo(14.5f * s, 16f * s); lineTo(16f * s, 13f * s); lineTo(21f * s, 13f * s)
-                    },
-                    if (selected) cut else tint, style = st,
-                )
-            }
+                    moveTo(8f * s, 13f * s); lineTo(9.6f * s, 16f * s); lineTo(14.4f * s, 16f * s); lineTo(16f * s, 13f * s); close()
+                },
+                tint,
+            )
             else -> {
-                val w = (if (selected) 2.4f else 2f) * s
-                drawLine(tint, p(4f, 7f), p(11f, 7f), strokeWidth = w, cap = StrokeCap.Round)
-                drawCircle(tint, radius = 2.5f * s, center = p(14f, 7f), style = st)
-                drawLine(tint, p(17f, 7f), p(20f, 7f), strokeWidth = w, cap = StrokeCap.Round)
-                drawLine(tint, p(4f, 17f), p(7f, 17f), strokeWidth = w, cap = StrokeCap.Round)
-                drawCircle(tint, radius = 2.5f * s, center = p(10f, 17f), style = st)
-                drawLine(tint, p(13f, 17f), p(20f, 17f), strokeWidth = w, cap = StrokeCap.Round)
+                drawRoundRect(tint, Offset(3f * s, 5.5f * s), Size(8f * s, 3f * s), CornerRadius(1.5f * s))
+                drawRoundRect(tint, Offset(19f * s, 5.5f * s), Size(2f * s, 3f * s), CornerRadius(1f * s))
+                drawCircle(tint, radius = 3.4f * s, center = Offset(15f * s, 7f * s))
+                drawRoundRect(tint, Offset(3f * s, 15.5f * s), Size(2f * s, 3f * s), CornerRadius(1f * s))
+                drawRoundRect(tint, Offset(13f * s, 15.5f * s), Size(8f * s, 3f * s), CornerRadius(1.5f * s))
+                drawCircle(tint, radius = 3.4f * s, center = Offset(9f * s, 17f * s))
             }
         }
     }
 }
 
-/** A check that breathes while the app is listening, or an exclamation when something needs a fix. */
+/**
+ * The ring closes to the answer's colour, then the mark is written in stroke by stroke: a tick when all is well,
+ * a bar and dot when something needs a fix. Same technique and timings as the root hero it is modelled on.
+ */
 @Composable
-fun HeroMark(ok: Boolean, size: Dp = 56.dp) {
+fun HeroMark(ok: Boolean, size: Dp = 64.dp) {
     val c = LocalPalette.current
-    val fill = if (ok) c.accent else c.bad
-    val ink = if (ok) c.onAccent else c.bg
-    val tr = rememberInfiniteTransition(label = "listen")
-    val t by tr.animateFloat(0f, 1f, infiniteRepeatable(tween(2600, easing = LinearEasing), RepeatMode.Restart), label = "t")
+    val tone by animateColorAsState(if (ok) c.accent else c.bad, tween(450), label = "hero-mark-tone")
+    val track = (if (ok) c.onAccentContainer else c.onBadContainer).copy(alpha = 0.16f)
+    val tick = remember { PathParser().parsePathString("M68 104 L92 128 L134 76").toPath() }
+    val bar = remember { PathParser().parsePathString("M100 70 L100 110").toPath() }
+    val dot = remember { PathParser().parsePathString("M100 132 L100 132.5").toPath() }
+    val ring = remember { Animatable(0f) }
+    val mark = remember { Animatable(0f) }
+    LaunchedEffect(ok) {
+        mark.snapTo(0f)
+        ring.snapTo(0f)
+        ring.animateTo(if (ok) 1f else 0.72f, tween(750, easing = FastOutSlowInEasing))
+        mark.animateTo(1f, tween(480, easing = FastOutSlowInEasing))
+    }
     Canvas(Modifier.size(size)) {
-        val half = this.size.minDimension / 2f
-        val r = half * 0.64f
-        val mid = Offset(half, half)
-        if (ok) drawCircle(fill, radius = r + (half - r) * t, center = mid, alpha = 0.30f * (1f - t))
-        drawCircle(fill, radius = r, center = mid)
-        val sw = 2.6.dp.toPx()
-        if (ok) {
-            drawPath(
-                Path().apply {
-                    moveTo(mid.x - 0.40f * r, mid.y + 0.02f * r)
-                    lineTo(mid.x - 0.08f * r, mid.y + 0.34f * r)
-                    lineTo(mid.x + 0.44f * r, mid.y - 0.30f * r)
-                },
-                ink, style = Stroke(width = sw, cap = StrokeCap.Round, join = StrokeJoin.Round),
-            )
-        } else {
-            drawLine(ink, Offset(mid.x, mid.y - 0.42f * r), Offset(mid.x, mid.y + 0.10f * r), strokeWidth = sw, cap = StrokeCap.Round)
-            drawCircle(ink, radius = sw * 0.62f, center = Offset(mid.x, mid.y + 0.42f * r))
+        val s = this.size.height / 200f
+        val left = (this.size.width - 200f * s) / 2f
+        withTransform({
+            translate(left = left, top = 0f)
+            scale(scaleX = s, scaleY = s, pivot = Offset.Zero)
+        }) {
+            val topLeft = Offset(10f, 10f)
+            val box = Size(180f, 180f)
+            drawArc(track, 0f, 360f, false, topLeft, box, style = Stroke(width = 14f))
+            drawArc(tone, -90f, 360f * ring.value, false, topLeft, box, style = Stroke(width = 14f, cap = StrokeCap.Round))
+            if (ok) {
+                drawTrimmed(tick, tone, mark.value, 18f)
+            } else {
+                drawTrimmed(bar, tone, mark.value, 18f)
+                if (mark.value > 0.95f) drawTrimmed(dot, tone, 1f, 20f)
+            }
+        }
+    }
+}
+
+/** Draws the first [fraction] of a single-stroke path, so a mark can write itself in. */
+private fun DrawScope.drawTrimmed(path: Path, color: Color, fraction: Float, width: Float) {
+    if (fraction <= 0f) return
+    val measure = PathMeasure()
+    measure.setPath(path, false)
+    val part = Path()
+    measure.getSegment(0f, measure.length * fraction.coerceIn(0f, 1f), part, true)
+    drawPath(part, color, style = Stroke(width = width, cap = StrokeCap.Round, join = StrokeJoin.Round))
+}
+
+/** Keeps this screen out of screenshots and the recents preview, whatever the "allow screenshots" setting says. */
+@Composable
+fun ForceSecureWindow() {
+    val context = LocalContext.current
+    DisposableEffect(Unit) {
+        val window = context.findActivity()?.window
+        window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        onDispose {
+            if (Prefs.get(context).state.value.allowScreenshots) window?.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
         }
     }
 }
@@ -178,13 +216,13 @@ fun HeroMark(ok: Boolean, size: Dp = 56.dp) {
 @Composable
 fun StatusHero(ok: Boolean, title: String, subtitle: String, hint: String?, onClick: (() -> Unit)?) {
     val c = LocalPalette.current
-    val container = if (ok) c.accentContainer else c.badContainer
-    val onContainer = if (ok) c.onAccentContainer else c.onBadContainer
+    val container by animateColorAsState(if (ok) c.accentContainer else c.badContainer, tween(450), label = "home-tone")
+    val onContainer by animateColorAsState(if (ok) c.onAccentContainer else c.onBadContainer, tween(450), label = "home-on-tone")
     val shape = RoundedCornerShape(28.dp)
     Surface(
         shape = shape,
         color = container,
-        modifier = Modifier.fillMaxWidth().clip(shape).then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
+        modifier = Modifier.fillMaxWidth().clip(shape).then(if (onClick != null) Modifier.softClick(pressedScale = 0.98f, onClick = onClick) else Modifier),
     ) {
         Row(Modifier.padding(24.dp), verticalAlignment = Alignment.CenterVertically) {
             HeroMark(ok)
@@ -284,5 +322,68 @@ fun RowScope.Stat(value: String, label: String) {
     Column(Modifier.weight(1f)) {
         Text(value, style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"))
         Text(label, color = LocalPalette.current.muted, style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+/** Shield with a check: the app's promise, drawn once and reused on the pairing and lock screens. */
+@Composable
+fun ShieldMark(size: Dp = 72.dp) {
+    val c = LocalPalette.current
+    Canvas(Modifier.size(size)) {
+        val w = this.size.minDimension
+        val s = w / 72f
+        drawCircle(c.accentContainer, radius = w / 2f, center = Offset(w / 2f, w / 2f))
+        val shield = Path().apply {
+            moveTo(36f * s, 16f * s)
+            lineTo(52f * s, 22f * s)
+            lineTo(52f * s, 36f * s)
+            cubicTo(52f * s, 46f * s, 45f * s, 53f * s, 36f * s, 57f * s)
+            cubicTo(27f * s, 53f * s, 20f * s, 46f * s, 20f * s, 36f * s)
+            lineTo(20f * s, 22f * s)
+            close()
+        }
+        drawPath(shield, c.accent)
+        drawPath(
+            Path().apply {
+                moveTo(28.5f * s, 36f * s); lineTo(34f * s, 41.5f * s); lineTo(44f * s, 30.5f * s)
+            },
+            c.onAccent, style = Stroke(width = 3.2f * s, cap = StrokeCap.Round, join = StrokeJoin.Round),
+        )
+    }
+}
+
+/** Filled check when done, an empty ring when not. */
+@Composable
+fun CheckDot(done: Boolean, size: Dp = 24.dp) {
+    val c = LocalPalette.current
+    Canvas(Modifier.size(size)) {
+        val r = this.size.minDimension / 2f
+        val mid = Offset(r, r)
+        if (done) {
+            drawCircle(c.accent, radius = r, center = mid)
+            drawPath(
+                Path().apply {
+                    moveTo(mid.x - 0.42f * r, mid.y + 0.02f * r)
+                    lineTo(mid.x - 0.1f * r, mid.y + 0.34f * r)
+                    lineTo(mid.x + 0.46f * r, mid.y - 0.3f * r)
+                },
+                c.onAccent, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
+            )
+        } else {
+            drawCircle(c.muted.copy(alpha = 0.5f), radius = r - 1.dp.toPx(), center = mid, style = Stroke(width = 2.dp.toPx()))
+        }
+    }
+}
+
+@Composable
+fun TrustLine(title: String, body: String) {
+    val c = LocalPalette.current
+    Row(Modifier.fillMaxWidth().padding(vertical = 14.dp), verticalAlignment = Alignment.Top) {
+        CheckDot(true)
+        Spacer(Modifier.width(14.dp))
+        Column {
+            Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+            Text(body, color = c.muted, style = MaterialTheme.typography.bodySmall)
+        }
     }
 }

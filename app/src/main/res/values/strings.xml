@@ -214,4 +214,16 @@
     <string name="chart_avg">Dashed line is your daily average</string>
     <string name="day_today">Today</string>
     <string name="day_yesterday">Yesterday</string>
+    <string name="pair_trust1_t">Every request is signed</string>
+    <string name="pair_trust1_b">Your server only accepts messages signed with this phone\'s key, kept in secure hardware when the phone supports it.</string>
+    <string name="pair_trust2_t">Only payments leave this phone</string>
+    <string name="pair_trust2_b">Only incoming-money messages are sent. OTPs and personal texts stay here.</string>
+    <string name="pair_trust3_t">Nothing is stored in the app</string>
+    <string name="pair_trust3_b">Message text is never shown or kept by this app.</string>
+    <string name="pair_secret_warning">This code contains this phone\'s secret. Never share it with anyone.</string>
+    <string name="set_haptics">Haptic feedback</string>
+    <string name="set_haptics_desc">A short vibration when you tap.</string>
+    <string name="nudge_lock_t">Protect payment data</string>
+    <string name="nudge_lock_b">Turn on app lock so only you can open this app.</string>
+    <string name="nudge_lock_a">Turn on</string>
 </resources>

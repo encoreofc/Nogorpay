@@ -173,7 +173,7 @@ private fun InboxRow(item: InboxItem, masked: Boolean, expanded: Boolean, onTogg
             Delivery.REJECTED -> stringResource(R.string.state_rejected) to Tone.Bad
         }
     }
-    Column(Modifier.fillMaxWidth().clickable(onClick = onToggle)) {
+    Column(Modifier.fillMaxWidth().softClick(pressedScale = 1f, onClick = onToggle)) {
         Row(Modifier.fillMaxWidth().padding(vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             ProviderMark(item.gateway)
             Spacer(Modifier.width(14.dp))
