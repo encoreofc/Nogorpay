@@ -25,6 +25,10 @@ fun errorText(code: String): String = when (code) {
     "DEVICE_REVOKED" -> stringResource(R.string.err_revoked)
     "UNAUTHORIZED" -> stringResource(R.string.err_unauthorized)
     "TOO_MANY_ATTEMPTS" -> stringResource(R.string.err_too_many)
+    "INVALID_CODE" -> stringResource(R.string.err_bad_code)
+    "CODE_EXPIRED" -> stringResource(R.string.err_code_expired)
+    "PAIR_UNSUPPORTED" -> stringResource(R.string.err_pair_unsupported)
+    "BAD_RESPONSE" -> stringResource(R.string.err_bad_response)
     else -> stringResource(R.string.err_unknown, code)
 }
 

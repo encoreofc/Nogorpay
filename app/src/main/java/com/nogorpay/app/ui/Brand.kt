@@ -15,6 +15,7 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
@@ -48,6 +49,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -66,6 +68,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nogorpay.app.core.Protocol
+import kotlin.math.cos
+import kotlin.math.sin
 
 object Brand {
     /** Wallet colours, used only to tell wallets apart (share bar, logo fallback). */
@@ -212,33 +216,6 @@ fun ForceSecureWindow() {
     }
 }
 
-/** The one answer the person opened the app for: is it working? */
-@Composable
-fun StatusHero(ok: Boolean, title: String, subtitle: String, hint: String?, onClick: (() -> Unit)?) {
-    val c = LocalPalette.current
-    val container by animateColorAsState(if (ok) c.accentContainer else c.badContainer, tween(450), label = "home-tone")
-    val onContainer by animateColorAsState(if (ok) c.onAccentContainer else c.onBadContainer, tween(450), label = "home-on-tone")
-    val shape = RoundedCornerShape(28.dp)
-    Surface(
-        shape = shape,
-        color = container,
-        modifier = Modifier.fillMaxWidth().clip(shape).then(if (onClick != null) Modifier.softClick(pressedScale = 0.98f, onClick = onClick) else Modifier),
-    ) {
-        Row(Modifier.padding(24.dp), verticalAlignment = Alignment.CenterVertically) {
-            HeroMark(ok)
-            Spacer(Modifier.width(16.dp))
-            Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.headlineSmall, color = onContainer)
-                Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = onContainer.copy(alpha = 0.82f))
-                if (hint != null) {
-                    Spacer(Modifier.height(10.dp))
-                    Text(hint, style = MaterialTheme.typography.labelLarge, color = onContainer)
-                }
-            }
-        }
-    }
-}
-
 class DayBar(val label: String, val full: String, val parts: List<Pair<String, Double>>, val today: Boolean) {
     val total: Double get() = parts.sumOf { it.second }
 }
@@ -317,14 +294,6 @@ fun WalletBar(shares: List<Pair<String, Float>>) {
     }
 }
 
-@Composable
-fun RowScope.Stat(value: String, label: String) {
-    Column(Modifier.weight(1f)) {
-        Text(value, style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"))
-        Text(label, color = LocalPalette.current.muted, style = MaterialTheme.typography.bodySmall)
-    }
-}
-
 /** Shield with a check: the app's promise, drawn once and reused on the pairing and lock screens. */
 @Composable
 fun ShieldMark(size: Dp = 72.dp) {
@@ -375,15 +344,53 @@ fun CheckDot(done: Boolean, size: Dp = 24.dp) {
     }
 }
 
+/** 60 fine ticks round the mark, every fifth one longer and in the state colour, like an instrument dial. */
 @Composable
-fun TrustLine(title: String, body: String) {
+fun DialTicks(tone: Color, boxSize: Dp = 112.dp) {
     val c = LocalPalette.current
-    Row(Modifier.fillMaxWidth().padding(vertical = 14.dp), verticalAlignment = Alignment.Top) {
-        CheckDot(true)
-        Spacer(Modifier.width(14.dp))
-        Column {
-            Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-            Text(body, color = c.muted, style = MaterialTheme.typography.bodySmall)
+    val minor = c.text.copy(alpha = if (c.dark) 0.16f else 0.14f)
+    val major = tone.copy(alpha = 0.6f)
+    Canvas(Modifier.size(boxSize)) {
+        val outer = this.size.minDimension / 2f - 1.dp.toPx()
+        for (i in 0 until 60) {
+            val isMajor = i % 5 == 0
+            val len = (if (isMajor) 7.dp else 4.dp).toPx()
+            val angle = Math.toRadians(i * 6.0 - 90.0)
+            val dx = cos(angle).toFloat()
+            val dy = sin(angle).toFloat()
+            drawLine(
+                color = if (isMajor) major else minor,
+                start = Offset(center.x + dx * (outer - len), center.y + dy * (outer - len)),
+                end = Offset(center.x + dx * outer, center.y + dy * outer),
+                strokeWidth = 1.2.dp.toPx(),
+                cap = StrokeCap.Round,
+            )
         }
+    }
+}
+
+/** A padlock in a soft disc. When [open] the shackle lifts on its right side. */
+@Composable
+fun LockMark(open: Boolean, boxSize: Dp = 96.dp) {
+    val c = LocalPalette.current
+    val lift = animateFloatAsState(if (open) 1f else 0f, tween(260, easing = FastOutSlowInEasing), label = "lock-open")
+    Canvas(Modifier.size(boxSize)) {
+        val w = this.size.minDimension
+        val s = w / 96f
+        val cx = w / 2f
+        drawCircle(c.accentContainer, radius = w / 2f, center = Offset(cx, w / 2f))
+        val r = 13f * s
+        val bodyTop = 46f * s
+        val topY = 34f * s
+        val shackle = Path().apply {
+            moveTo(cx - r, bodyTop)
+            lineTo(cx - r, topY)
+            arcTo(Rect(cx - r, topY - r, cx + r, topY + r), 180f, 180f, false)
+            lineTo(cx + r, bodyTop - lift.value * 9f * s)
+        }
+        drawPath(shackle, c.accent, style = Stroke(width = 6f * s, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        drawRoundRect(c.accent, Offset(cx - 20f * s, bodyTop), Size(40f * s, 30f * s), CornerRadius(8f * s, 8f * s))
+        drawCircle(c.onAccent, radius = 4f * s, center = Offset(cx, bodyTop + 12f * s))
+        drawLine(c.onAccent, Offset(cx, bodyTop + 14f * s), Offset(cx, bodyTop + 21f * s), strokeWidth = 4f * s, cap = StrokeCap.Round)
     }
 }

@@ -5,8 +5,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
+enum class LockMethod { SYSTEM, PIN }
+
 data class PrefsState(
     val lockEnabled: Boolean = false,
+    /** SYSTEM: fingerprint, face or the phone's own screen lock. PIN: a PIN made in this app. */
+    val lockMethod: LockMethod = LockMethod.SYSTEM,
+    /** With a PIN lock: also accept fingerprint or face (never the phone's PIN). */
+    val pinBiometric: Boolean = true,
     val lockTimeoutMs: Long = 60_000L,
     val maskAmounts: Boolean = false,
     /** Off by default: the window is marked secure, so screenshots and the recents thumbnail are blocked. */
@@ -29,6 +35,8 @@ class Prefs private constructor(context: Context) {
         val next = change(_state.value)
         sp.edit()
             .putBoolean("lock", next.lockEnabled)
+            .putString("lock_method", next.lockMethod.name)
+            .putBoolean("pin_biometric", next.pinBiometric)
             .putLong("lock_timeout", next.lockTimeoutMs)
             .putBoolean("mask", next.maskAmounts)
             .putBoolean("screenshots", next.allowScreenshots)
@@ -42,6 +50,9 @@ class Prefs private constructor(context: Context) {
 
     private fun read() = PrefsState(
         lockEnabled = sp.getBoolean("lock", false),
+        lockMethod = runCatching { LockMethod.valueOf(sp.getString("lock_method", null) ?: "SYSTEM") }
+            .getOrDefault(LockMethod.SYSTEM),
+        pinBiometric = sp.getBoolean("pin_biometric", true),
         lockTimeoutMs = sp.getLong("lock_timeout", 60_000L),
         maskAmounts = sp.getBoolean("mask", false),
         allowScreenshots = sp.getBoolean("screenshots", false),

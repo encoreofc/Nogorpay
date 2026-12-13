@@ -11,18 +11,17 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import com.nogorpay.app.R
 import com.nogorpay.app.core.Audit
@@ -49,57 +48,56 @@ fun SecurityScreen(store: SecureStore, onBack: () -> Unit) {
         log = entries
     }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
-        Spacer(Modifier.height(8.dp))
-        TextButton(onClick = onBack) { Text("\u2039  " + stringResource(R.string.back), color = c.ok) }
-        Text(stringResource(R.string.sec_check_log), style = MaterialTheme.typography.headlineMedium)
+    Column(Modifier.fillMaxSize()) {
+        BackBar(stringResource(R.string.sec_check_log), onBack)
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+            SectionLabel(stringResource(R.string.sec_check))
+            Panel {
+                checks.forEachIndexed { index, check ->
+                    if (index > 0) Hairline(start = 58.dp)
+                    FactRow(
+                        icon = checkIcon(check.id),
+                        label = checkTitle(check.id),
+                        value = if (check.ok) stringResource(R.string.check_pass) else checkHint(check.id),
+                        tone = if (check.ok) Tone.Ok else Tone.Bad,
+                    )
+                }
+            }
 
-        SectionLabel(stringResource(R.string.sec_check))
-        Panel {
-            checks.forEachIndexed { index, check ->
-                if (index > 0) Hairline()
-                Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(checkTitle(check.id), modifier = Modifier.weight(1f))
-                        Text(
-                            stringResource(if (check.ok) R.string.check_pass else R.string.check_review),
-                            color = if (check.ok) c.ok else c.bad,
-                            style = MaterialTheme.typography.labelMedium,
-                        )
-                    }
-                    if (!check.ok) {
-                        Text(checkHint(check.id), color = c.muted, style = MaterialTheme.typography.bodySmall)
+            SectionLabel(stringResource(R.string.sec_log))
+            Panel {
+                if (log.isEmpty()) {
+                    Text(
+                        stringResource(R.string.log_empty),
+                        color = c.muted,
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp),
+                    )
+                }
+                log.forEachIndexed { index, entry ->
+                    if (index > 0) Hairline()
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)) {
+                        Row {
+                            Text(entry.kind, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                            Text(formatDateTime(entry.time), color = c.muted, style = MaterialTheme.typography.bodySmall)
+                        }
+                        if (entry.detail.isNotBlank()) {
+                            Text(entry.detail, color = c.muted, style = MaterialTheme.typography.bodySmall)
+                        }
                     }
                 }
             }
+            Spacer(Modifier.height(32.dp))
         }
-        Text(
-            stringResource(R.string.check_note),
-            color = c.muted,
-            style = MaterialTheme.typography.bodySmall,
-            modifier = Modifier.padding(top = 8.dp),
-        )
-
-        SectionLabel(stringResource(R.string.sec_log))
-        Panel {
-            if (log.isEmpty()) {
-                Text(stringResource(R.string.log_empty), color = c.muted, modifier = Modifier.padding(vertical = 12.dp))
-            }
-            log.forEachIndexed { index, entry ->
-                if (index > 0) Hairline()
-                Column(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
-                    Row {
-                        Text(entry.kind, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
-                        Text(formatDateTime(entry.time), color = c.muted, style = MaterialTheme.typography.bodySmall)
-                    }
-                    if (entry.detail.isNotBlank()) {
-                        Text(entry.detail, color = c.muted, style = MaterialTheme.typography.bodySmall)
-                    }
-                }
-            }
-        }
-        Spacer(Modifier.height(32.dp))
     }
+}
+
+private fun checkIcon(id: CheckId): ImageVector = when (id) {
+    CheckId.SCREEN_LOCK -> I.Lock
+    CheckId.HARDWARE_KEY -> I.Chip
+    CheckId.ROOT -> I.Shield
+    CheckId.DEBUG_BUILD -> I.Tag
+    CheckId.EMULATOR -> I.Phone
+    CheckId.AUTO_TIME -> I.Clock
 }
 
 @Composable

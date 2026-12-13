@@ -50,20 +50,23 @@ class SecureStore(context: Context) {
 private val DEVICE_ID = Regex("^[A-Za-z0-9_-]{8,128}$")
 
 /**
- * Strict on purpose: the code decides where payment SMS are sent.
+ * Strict on purpose: the pairing decides where payment SMS are sent.
  * HTTPS only, a real hostname, no credentials, no path, no query.
  */
 private fun parsePairing(json: String): Pairing {
     val o = JSONObject(json)
-    val uri = URI(o.getString("u"))
+    return checkedPairing(o.getString("u"), o.getString("d"), o.getString("s"))
+}
+
+/** Every pairing, whether pasted as a full code or handed back by the server, goes through this one check. */
+internal fun checkedPairing(baseUrl: String, id: String, secret: String): Pairing {
+    val uri = URI(baseUrl)
     val host = uri.host
     require(uri.scheme == "https") { "HTTPS required" }
     require(!host.isNullOrEmpty() && host.contains('.')) { "Invalid host" }
     require(uri.userInfo == null && uri.query == null && uri.fragment == null) { "Invalid address" }
     require(uri.path.isNullOrEmpty() || uri.path == "/") { "Invalid address" }
     require(uri.port == -1 || uri.port == 443) { "Invalid port" }
-    val id = o.getString("d")
-    val secret = o.getString("s")
     require(DEVICE_ID.matches(id)) { "Invalid device" }
     require(secret.length in 32..256 && secret.none { it.isWhitespace() }) { "Invalid secret" }
     return Pairing("https://" + host.lowercase(), id, secret)

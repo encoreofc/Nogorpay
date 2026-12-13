@@ -1,15 +1,18 @@
 package com.nogorpay.app.ui
 
-import androidx.compose.foundation.clickable
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.MaterialTheme
@@ -18,11 +21,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -71,32 +74,25 @@ fun InboxTab(
     }
 
     val list = items
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 20.dp)) {
-        item {
-            Text(stringResource(R.string.tab_inbox), style = MaterialTheme.typography.headlineMedium)
-            Spacer(Modifier.height(6.dp))
-            Text(stringResource(R.string.inbox_sub), color = c.muted, style = MaterialTheme.typography.bodySmall)
-            Spacer(Modifier.height(16.dp))
-
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 0.dp, bottom = 24.dp)) {
+        item(key = "head") {
+            ScreenTitle(stringResource(R.string.tab_inbox))
             if (!readiness.inbox) {
                 Panel {
-                    InfoRow(
-                        stringResource(R.string.req_inbox),
-                        stringResource(R.string.inbox_need_permission),
-                        Tone.Bad,
-                        stringResource(R.string.action_allow),
-                        onAllow,
+                    FactRow(
+                        I.Inbox, stringResource(R.string.req_inbox), stringResource(R.string.inbox_need_permission), Tone.Bad,
+                        action = stringResource(R.string.action_allow), onAction = onAllow,
                     )
                 }
             } else {
                 Panel {
-                    InfoRow(
-                        stringResource(R.string.row_last_live),
+                    FactRow(
+                        I.Sms, stringResource(R.string.row_last_live),
                         if (snap.liveAt == 0L) stringResource(R.string.never) else relativeTime(snap.liveAt),
                     )
-                    Hairline()
-                    InfoRow(
-                        stringResource(R.string.row_inbox_checked),
+                    Hairline(start = 58.dp)
+                    FactRow(
+                        I.Inbox, stringResource(R.string.row_inbox_checked),
                         if (snap.checkedAt == 0L) stringResource(R.string.never) else relativeTime(snap.checkedAt),
                     )
                 }
@@ -119,37 +115,29 @@ fun InboxTab(
                     }
                 }
                 note?.let {
-                    Text(it, color = c.muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
+                    Text(it, color = c.muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 4.dp, top = 8.dp))
                 }
                 if (list != null && list.isNotEmpty()) {
                     Spacer(Modifier.height(12.dp))
                     Panel {
-                        Row(Modifier.padding(vertical = 16.dp)) {
-                            Stat(list.size.toString(), stringResource(R.string.inbox_found))
-                            Stat(list.count { it.incoming && it.state != null }.toString(), stringResource(R.string.inbox_sent))
-                            Stat(list.count { !it.incoming }.toString(), stringResource(R.string.inbox_skipped))
+                        Row(Modifier.padding(horizontal = 20.dp, vertical = 18.dp)) {
+                            StatBlock(list.size.toString(), stringResource(R.string.inbox_found))
+                            StatBlock(list.count { it.incoming && it.state != null }.toString(), stringResource(R.string.inbox_sent))
+                            StatBlock(list.count { !it.incoming }.toString(), stringResource(R.string.inbox_skipped))
                         }
                     }
                 }
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(16.dp))
                 if (list == null) {
-                    Text(
-                        stringResource(R.string.inbox_loading),
-                        color = c.muted,
-                        modifier = Modifier.padding(vertical = 16.dp),
-                    )
+                    Text(stringResource(R.string.inbox_loading), color = c.muted, modifier = Modifier.padding(start = 4.dp, top = 8.dp))
                 } else if (list.isEmpty()) {
-                    Text(
-                        stringResource(R.string.inbox_empty),
-                        color = c.muted,
-                        modifier = Modifier.padding(vertical = 16.dp),
-                    )
+                    Text(stringResource(R.string.inbox_empty), color = c.muted, modifier = Modifier.padding(start = 4.dp, top = 8.dp))
                 }
             }
         }
         if (readiness.inbox && list != null) {
             itemsIndexed(list) { index, item ->
-                InboxRow(item, masked, expanded = open == index) {
+                InboxRow(item, masked, expanded = open == index, first = index == 0, last = index == list.lastIndex) {
                     open = if (open == index) null else index
                 }
             }
@@ -158,7 +146,15 @@ fun InboxTab(
 }
 
 @Composable
-private fun InboxRow(item: InboxItem, masked: Boolean, expanded: Boolean, onToggle: () -> Unit) {
+private fun RowScope.StatBlock(value: String, label: String) {
+    Column(Modifier.weight(1f)) {
+        Text(value, style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"))
+        Text(label, color = LocalPalette.current.muted, style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+@Composable
+private fun InboxRow(item: InboxItem, masked: Boolean, expanded: Boolean, first: Boolean, last: Boolean, onToggle: () -> Unit) {
     val c = LocalPalette.current
     val state = item.state
     val (label, tone) = when {
@@ -173,28 +169,36 @@ private fun InboxRow(item: InboxItem, masked: Boolean, expanded: Boolean, onTogg
             Delivery.REJECTED -> stringResource(R.string.state_rejected) to Tone.Bad
         }
     }
-    Column(Modifier.fillMaxWidth().softClick(pressedScale = 1f, onClick = onToggle)) {
-        Row(Modifier.fillMaxWidth().padding(vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-            ProviderMark(item.gateway)
-            Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f)) {
-                Text(formatAmount(item.amount, masked), style = MaterialTheme.typography.titleMedium)
-                Text(
-                    "${Protocol.gatewayName(item.gateway)} \u00B7 ${formatDateTime(item.time)}",
-                    color = c.muted,
-                    style = MaterialTheme.typography.bodySmall,
-                )
-                Spacer(Modifier.height(6.dp))
+    GroupedRow(first = first, last = last) {
+        Column(Modifier.animateContentSize(tween(220, easing = FastOutSlowInEasing))) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .softClick(pressedScale = 1f, onClick = onToggle)
+                    .padding(horizontal = 20.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                ProviderMark(item.gateway)
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(formatAmount(item.amount, masked), style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "${Protocol.gatewayName(item.gateway)} \u00B7 ${formatDateTime(item.time)}",
+                        color = c.muted,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+                Spacer(Modifier.width(8.dp))
                 StatusChip(label, tone)
             }
-        }
-        if (expanded) {
-            Column(Modifier.padding(start = 54.dp, bottom = 12.dp)) {
-                item.trxId?.let { InboxDetail(stringResource(R.string.detail_trx), it) }
-                item.party?.let { InboxDetail(stringResource(R.string.detail_from), it) }
+            if (expanded) {
+                Column(Modifier.padding(start = 74.dp, end = 20.dp, bottom = 14.dp)) {
+                    item.trxId?.let { InboxDetail(stringResource(R.string.detail_trx), it) }
+                    item.party?.let { InboxDetail(stringResource(R.string.detail_from), it) }
+                }
             }
+            if (!last) Hairline(start = 74.dp)
         }
-        Hairline(Modifier.padding(start = 54.dp))
     }
 }
 

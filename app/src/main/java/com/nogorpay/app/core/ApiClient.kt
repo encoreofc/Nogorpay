@@ -20,7 +20,24 @@ object ApiClient {
     fun post(pairing: Pairing, path: String, payload: JSONObject): ApiResponse {
         val body = payload.toString()
         val timestamp = System.currentTimeMillis().toString()
-        val url = URL(pairing.baseUrl + path)
+        return send(
+            pairing.baseUrl, path, body,
+            mapOf(
+                "X-Device-Id" to pairing.deviceId,
+                "X-Timestamp" to timestamp,
+                "X-Signature" to Protocol.sign(pairing.secret, timestamp, path, body),
+            ),
+        )
+    }
+
+    /** No signature, because the phone has no secret yet. Used only to trade a pairing code for one. */
+    @Throws(IOException::class)
+    fun postUnsigned(baseUrl: String, path: String, payload: JSONObject): ApiResponse =
+        send(baseUrl, path, payload.toString(), emptyMap())
+
+    @Throws(IOException::class)
+    private fun send(baseUrl: String, path: String, body: String, headers: Map<String, String>): ApiResponse {
+        val url = URL(baseUrl + path)
         if (url.protocol != "https") throw IOException("HTTPS required")
         val connection = url.openConnection() as HttpURLConnection
         try {
@@ -31,9 +48,7 @@ object ApiClient {
             connection.useCaches = false
             connection.doOutput = true
             connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
-            connection.setRequestProperty("X-Device-Id", pairing.deviceId)
-            connection.setRequestProperty("X-Timestamp", timestamp)
-            connection.setRequestProperty("X-Signature", Protocol.sign(pairing.secret, timestamp, path, body))
+            headers.forEach { (name, value) -> connection.setRequestProperty(name, value) }
             connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
 
             val code = connection.responseCode

@@ -59,7 +59,19 @@ fun App() {
                     pairing = paired
                 }
                 !ps.setupSeen -> SetupScreen()
-                else -> MainScreen(current, store, reset)
+                else -> MainScreen(
+                    pairing = current,
+                    store = store,
+                    onReset = reset,
+                    onRepaired = { repaired ->
+                        // Same phone, new address: the queue and the history stay.
+                        store.save(repaired)
+                        audit.log("repair", repaired.host)
+                        DeliveryWorker.schedule(context)
+                        WatchService.ensureRunning(context)
+                        pairing = repaired
+                    },
+                )
             }
         }
     }
