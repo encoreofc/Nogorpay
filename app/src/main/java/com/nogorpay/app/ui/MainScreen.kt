@@ -10,7 +10,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.sp
 import java.text.SimpleDateFormat
 import java.util.Date
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -372,21 +371,12 @@ private fun OverviewTab(
             Column(Modifier.padding(vertical = 20.dp)) {
                 Text(stringResource(R.string.label_today), color = c.muted, style = MaterialTheme.typography.bodyMedium)
                 Spacer(Modifier.height(4.dp))
-                val figure = if (masked) "\u2022\u2022\u2022\u2022" else Money.format(BigDecimal.valueOf(counted.toDouble()))
-                val fs = when {
-                    figure.length <= 8 -> 48.sp
-                    figure.length <= 10 -> 42.sp
-                    figure.length <= 12 -> 34.sp
-                    else -> 28.sp
-                }
                 Text(
                     buildAnnotatedString {
                         withStyle(SpanStyle(color = c.muted, fontWeight = FontWeight.Normal)) { append(CURRENCY) }
-                        append(figure)
+                        append(if (masked) "\u2022\u2022\u2022\u2022" else Money.format(BigDecimal.valueOf(counted.toDouble())))
                     },
-                    style = MaterialTheme.typography.displayLarge.copy(fontSize = fs, lineHeight = fs * 1.15f),
-                    maxLines = 1,
-                    softWrap = false,
+                    style = MaterialTheme.typography.displayLarge,
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
