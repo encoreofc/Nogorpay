@@ -52,9 +52,9 @@ fun SettingsTab(pairing: Pairing, store: SecureStore, ps: PrefsState, onSecurity
     val version = remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty() }
     val hardware = remember { store.hardwareBacked() }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
         Spacer(Modifier.height(20.dp))
-        Text(stringResource(R.string.tab_settings), style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(R.string.tab_settings), style = MaterialTheme.typography.headlineMedium)
 
         SectionLabel(stringResource(R.string.sec_privacy))
         Panel {

@@ -62,14 +62,14 @@ fun toneColor(tone: Tone): Color {
 fun Panel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     val c = LocalPalette.current
     Surface(
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(24.dp),
         color = c.surface,
         modifier = modifier.fillMaxWidth(),
     ) { Column(Modifier.padding(horizontal = 20.dp), content = content) }
 }
 
 @Composable
-fun Hairline() = HorizontalDivider(color = LocalPalette.current.border)
+fun Hairline(modifier: Modifier = Modifier) = HorizontalDivider(modifier = modifier, color = LocalPalette.current.border)
 
 @Composable
 fun SectionLabel(text: String) {
@@ -77,20 +77,27 @@ fun SectionLabel(text: String) {
         text,
         style = MaterialTheme.typography.labelLarge,
         color = LocalPalette.current.muted,
-        modifier = Modifier.padding(top = 28.dp, bottom = 10.dp),
+        modifier = Modifier.padding(top = 28.dp, bottom = 12.dp),
     )
 }
 
 @Composable
 fun StatusChip(text: String, tone: Tone) {
-    val col = toneColor(tone)
+    val p = LocalPalette.current
+    val (bg, fg) = when (tone) {
+        Tone.Ok -> p.accentContainer to p.onAccentContainer
+        Tone.Warn -> p.warnContainer to p.onWarnContainer
+        Tone.Bad -> p.badContainer to p.onBadContainer
+        Tone.Muted -> p.surface2 to p.muted
+        Tone.Normal -> p.surface2 to p.text
+    }
     Text(
         text,
-        color = col,
+        color = fg,
         style = MaterialTheme.typography.labelMedium,
         modifier = Modifier
             .clip(RoundedCornerShape(50))
-            .background(col.copy(alpha = 0.14f))
+            .background(bg)
             .padding(horizontal = 10.dp, vertical = 4.dp),
     )
 }
@@ -133,7 +140,7 @@ fun ToggleRow(title: String, description: String, checked: Boolean, enabled: Boo
             enabled = enabled,
             colors = SwitchDefaults.colors(
                 checkedThumbColor = c.onAccent, checkedTrackColor = c.accent, checkedBorderColor = c.accent,
-                uncheckedThumbColor = c.muted, uncheckedTrackColor = c.surface2, uncheckedBorderColor = c.surface2,
+                uncheckedThumbColor = c.muted, uncheckedTrackColor = c.surface2, uncheckedBorderColor = c.muted.copy(alpha = 0.6f),
             ),
         )
     }
@@ -146,7 +153,7 @@ fun PrimaryButton(text: String, modifier: Modifier = Modifier.fillMaxWidth(), en
         onClick = onClick,
         enabled = enabled,
         shape = RoundedCornerShape(50),
-        modifier = modifier.heightIn(min = 52.dp),
+        modifier = modifier.heightIn(min = 48.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = c.accent, contentColor = c.onAccent,
             disabledContainerColor = c.surface2, disabledContentColor = c.muted,
@@ -161,7 +168,7 @@ fun SecondaryButton(text: String, modifier: Modifier = Modifier.fillMaxWidth(), 
         onClick = onClick,
         shape = RoundedCornerShape(50),
         border = BorderStroke(1.dp, if (danger) c.bad.copy(alpha = 0.5f) else c.border),
-        modifier = modifier.heightIn(min = 52.dp),
+        modifier = modifier.heightIn(min = 48.dp),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = if (danger) c.bad else c.text),
     ) { Text(text, style = MaterialTheme.typography.labelLarge) }
 }
@@ -177,7 +184,7 @@ fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
                 Modifier
                     .weight(1f)
                     .clip(pill)
-                    .background(if (on) c.accent else Color.Transparent)
+                    .background(if (on) c.accentContainer else Color.Transparent)
                     .selectable(selected = on, role = Role.RadioButton, onClick = { onSelect(index) })
                     .heightIn(min = 40.dp),
                 contentAlignment = Alignment.Center,
@@ -185,7 +192,7 @@ fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
                 Text(
                     label,
                     style = MaterialTheme.typography.labelLarge,
-                    color = if (on) c.onAccent else c.muted,
+                    color = if (on) c.onAccentContainer else c.muted,
                 )
             }
         }
@@ -197,7 +204,7 @@ fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
 fun TabBar(tabs: List<String>, selected: Int, onSelect: (Int) -> Unit) {
     val c = LocalPalette.current
     NavigationBar(
-        containerColor = c.bg,
+        containerColor = c.surface,
         contentColor = c.text,
         tonalElevation = 0.dp,
         windowInsets = WindowInsets(0, 0, 0, 0),
@@ -207,11 +214,11 @@ fun TabBar(tabs: List<String>, selected: Int, onSelect: (Int) -> Unit) {
             NavigationBarItem(
                 selected = on,
                 onClick = { onSelect(index) },
-                icon = { NavIcon(index, if (on) c.onAccent else c.muted) },
+                icon = { NavIcon(index, if (on) c.onAccentContainer else c.muted, on) },
                 label = { Text(title, style = MaterialTheme.typography.labelMedium) },
                 alwaysShowLabel = true,
                 colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = c.onAccent, selectedTextColor = c.text, indicatorColor = c.accent,
+                    selectedIconColor = c.onAccentContainer, selectedTextColor = c.text, indicatorColor = c.accentContainer,
                     unselectedIconColor = c.muted, unselectedTextColor = c.muted,
                 ),
             )

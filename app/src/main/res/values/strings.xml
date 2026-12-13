@@ -205,4 +205,20 @@
     <string name="inbox_found">Found</string>
     <string name="inbox_sent">Sent</string>
     <string name="inbox_skipped">Skipped</string>
+    <string name="hero_ok">Everything is working</string>
+    <string name="hero_ok_none">Waiting for the first payment</string>
+    <string name="hero_ok_last">Last payment verified %1$s</string>
+    <string name="hero_bad">Needs attention</string>
+    <string name="hero_bad_sub">Fix %1$d below so no payment is missed</string>
+    <string name="wallets_title">Wallets</string>
+    <string name="chart_avg">Dashed line is your daily average</string>
+    <string name="day_today">Today</string>
+    <string name="day_yesterday">Yesterday</string>
+    <string name="pair_trust1_t">Every request is signed</string>
+    <string name="pair_trust1_b">Your server only accepts messages signed with this phone\'s key, kept in secure hardware when the phone supports it.</string>
+    <string name="pair_trust2_t">Only payments leave this phone</string>
+    <string name="pair_trust2_b">Only incoming-money messages are sent. OTPs and personal texts stay here.</string>
+    <string name="pair_trust3_t">Nothing is stored in the app</string>
+    <string name="pair_trust3_b">Message text is never shown or kept by this app.</string>
+    <string name="pair_secret_warning">This code contains this phone\'s secret. Never share it with anyone.</string>
 </resources>

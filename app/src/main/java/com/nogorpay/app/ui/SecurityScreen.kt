@@ -49,10 +49,10 @@ fun SecurityScreen(store: SecureStore, onBack: () -> Unit) {
         log = entries
     }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
         Spacer(Modifier.height(8.dp))
         TextButton(onClick = onBack) { Text("\u2039  " + stringResource(R.string.back), color = c.ok) }
-        Text(stringResource(R.string.sec_check_log), style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(R.string.sec_check_log), style = MaterialTheme.typography.headlineMedium)
 
         SectionLabel(stringResource(R.string.sec_check))
         Panel {

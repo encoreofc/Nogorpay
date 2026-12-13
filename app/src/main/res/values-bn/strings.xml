@@ -203,4 +203,20 @@
     <string name="inbox_found">পাওয়া গেছে</string>
     <string name="inbox_sent">পাঠানো হয়েছে</string>
     <string name="inbox_skipped">বাদ গেছে</string>
+    <string name="hero_ok">সবকিছু ঠিকমতো চলছে</string>
+    <string name="hero_ok_none">প্রথম পেমেন্টের অপেক্ষায়</string>
+    <string name="hero_ok_last">সর্বশেষ পেমেন্ট যাচাই হয়েছে %1$s</string>
+    <string name="hero_bad">মনোযোগ দরকার</string>
+    <string name="hero_bad_sub">কোনো পেমেন্ট মিস না হতে নিচের %1$dটি ঠিক করুন</string>
+    <string name="wallets_title">ওয়ালেট</string>
+    <string name="chart_avg">ড্যাশ লাইনটি দৈনিক গড়</string>
+    <string name="day_today">আজ</string>
+    <string name="day_yesterday">গতকাল</string>
+    <string name="pair_trust1_t">প্রতিটি অনুরোধ সই করা</string>
+    <string name="pair_trust1_b">এই ফোনের কী দিয়ে সই করা বার্তাই শুধু আপনার সার্ভার নেয়। ফোন সমর্থন করলে কী-টি সুরক্ষিত হার্ডওয়্যারে থাকে।</string>
+    <string name="pair_trust2_t">শুধু টাকা-পাওয়ার বার্তা যায়</string>
+    <string name="pair_trust2_b">শুধু টাকা পাওয়ার বার্তা পাঠানো হয়। OTP আর ব্যক্তিগত মেসেজ এই ফোনেই থাকে।</string>
+    <string name="pair_trust3_t">অ্যাপে কিছু জমা থাকে না</string>
+    <string name="pair_trust3_b">মেসেজের লেখা এই অ্যাপে কখনো দেখানো বা জমা রাখা হয় না।</string>
+    <string name="pair_secret_warning">এই কোডে এই ফোনের গোপন কী আছে। কাউকে দেবেন না।</string>
 </resources>

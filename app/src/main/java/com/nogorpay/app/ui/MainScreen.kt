@@ -1,7 +1,18 @@
 package com.nogorpay.app.ui
 
 import androidx.activity.compose.BackHandler
+import android.content.Context
+import android.text.format.DateUtils
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import java.text.SimpleDateFormat
+import java.util.Date
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.SpanStyle
@@ -149,7 +160,7 @@ fun MainScreen(pairing: Pairing, store: SecureStore, onReset: () -> Unit) {
             if (showSecurity) {
                 BackHandler { showSecurity = false }
                 SecurityScreen(store = store, onBack = { showSecurity = false })
-            } else when (tab) {
+            } else Crossfade(targetState = tab, animationSpec = tween(220), label = "tab") { shownTab -> when (shownTab) {
                 Tab.Overview -> OverviewTab(
                     host = pairing.host,
                     readiness = readiness,
@@ -188,7 +199,7 @@ fun MainScreen(pairing: Pairing, store: SecureStore, onReset: () -> Unit) {
                     onSecurity = { showSecurity = true },
                     onReset = onReset,
                 )
-            }
+            } }
         }
         if (!showSecurity) TabBar(tabs, tab.ordinal) { tab = Tab.entries[it] }
     }
@@ -227,51 +238,33 @@ private fun OverviewTab(
         messages.count { it.state == Delivery.VERIFIED && it.smsTime >= from }
     }
     var showChecks by rememberSaveable { mutableStateOf(false) }
+    var sel by rememberSaveable { mutableIntStateOf(6) }
+    var go by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { go = true }
+    val counted by animateFloatAsState(
+        targetValue = if (go) todayBar.total.toFloat() else 0f,
+        animationSpec = tween(900, easing = FastOutSlowInEasing),
+        label = "today",
+    )
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
-        Row(Modifier.fillMaxWidth().padding(top = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-            StatusPill(
-                if (issues == 0) stringResource(R.string.pill_listening) else stringResource(R.string.overview_attention, issues),
-                if (issues == 0) Tone.Ok else Tone.Bad,
-            )
-        }
-        Spacer(Modifier.height(32.dp))
-        Text(stringResource(R.string.label_today), color = c.muted, style = MaterialTheme.typography.bodyMedium)
-        Spacer(Modifier.height(4.dp))
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
         Text(
-            buildAnnotatedString {
-                withStyle(SpanStyle(color = c.accent)) { append(CURRENCY) }
-                append(if (masked) "\u2022\u2022\u2022\u2022" else Money.format(BigDecimal.valueOf(todayBar.total)))
-            },
-            style = MaterialTheme.typography.displayLarge,
-        )
-        Spacer(Modifier.height(4.dp))
-        Text(
-            stringResource(R.string.today_count, todayCount) + (lastVerified?.let { " \u00B7 " + relativeTime(it) } ?: ""),
+            stringResource(R.string.app_name),
+            style = MaterialTheme.typography.titleMedium,
             color = c.muted,
-            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.padding(start = 4.dp, top = 20.dp, bottom = 16.dp),
         )
-        Spacer(Modifier.height(24.dp))
-        Panel {
-            Column(Modifier.padding(vertical = 16.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.chart_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                    Text(
-                        if (masked) "$CURRENCY \u2022\u2022\u2022\u2022" else "$CURRENCY ${Money.format(BigDecimal.valueOf(days.sumOf { it.total }))}",
-                        color = c.muted,
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
-                Spacer(Modifier.height(16.dp))
-                WeekChart(days)
-                val seen = days.flatMap { d -> d.parts.map { it.first } }.distinct()
-                if (seen.isNotEmpty()) {
-                    Spacer(Modifier.height(12.dp))
-                    Legend(seen)
-                }
-            }
-        }
+        StatusHero(
+            ok = issues == 0,
+            title = stringResource(if (issues == 0) R.string.hero_ok else R.string.hero_bad),
+            subtitle = if (issues == 0) {
+                lastVerified?.let { stringResource(R.string.hero_ok_last, relativeTime(it)) } ?: stringResource(R.string.hero_ok_none)
+            } else {
+                stringResource(R.string.hero_bad_sub, issues)
+            },
+            hint = if (issues == 0) stringResource(if (showChecks) R.string.checks_hide else R.string.checks_show) else null,
+            onClick = if (issues == 0) ({ showChecks = !showChecks }) else null,
+        )
         Spacer(Modifier.height(12.dp))
 
         if (refused != null) {
@@ -318,23 +311,7 @@ private fun OverviewTab(
             Spacer(Modifier.height(12.dp))
         }
 
-        if (issues == 0) {
-            Panel(Modifier.clip(RoundedCornerShape(20.dp)).clickable { showChecks = !showChecks }) {
-                Row(Modifier.padding(vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(stringResource(R.string.overview_ready), style = MaterialTheme.typography.titleMedium)
-                        Text(stringResource(R.string.checks_sub), color = c.muted, style = MaterialTheme.typography.bodySmall)
-                    }
-                    Text(
-                        stringResource(if (showChecks) R.string.checks_hide else R.string.checks_show),
-                        color = c.ok,
-                        style = MaterialTheme.typography.labelLarge,
-                    )
-                }
-            }
-            Spacer(Modifier.height(12.dp))
-        }
-        if (issues > 0 || showChecks) Panel {
+        AnimatedVisibility(visible = issues > 0 || showChecks) { Column { Panel {
             when (server) {
                 is ServerStatus.Online -> InfoRow(stringResource(R.string.row_server), stringResource(R.string.server_connected), Tone.Ok)
                 is ServerStatus.Problem -> InfoRow(
@@ -379,6 +356,8 @@ private fun OverviewTab(
                 if (readiness.notifications) null else stringResource(R.string.action_allow), actions.requestNotifications,
             )
         }
+            Spacer(Modifier.height(12.dp))
+        } }
         if (!readiness.sms || !readiness.inbox) {
             Text(
                 stringResource(R.string.setup_restricted),
@@ -387,6 +366,87 @@ private fun OverviewTab(
                 modifier = Modifier.padding(top = 8.dp),
             )
             TextButton(onClick = actions.openAppInfo) { Text(stringResource(R.string.action_app_info), color = c.ok) }
+        }
+
+        Panel {
+            Column(Modifier.padding(vertical = 20.dp)) {
+                Text(stringResource(R.string.label_today), color = c.muted, style = MaterialTheme.typography.bodyMedium)
+                Spacer(Modifier.height(4.dp))
+                val figure = if (masked) "\u2022\u2022\u2022\u2022" else Money.format(BigDecimal.valueOf(counted.toDouble()))
+                val fs = when {
+                    figure.length <= 8 -> 48.sp
+                    figure.length <= 10 -> 42.sp
+                    figure.length <= 12 -> 34.sp
+                    else -> 28.sp
+                }
+                Text(
+                    buildAnnotatedString {
+                        withStyle(SpanStyle(color = c.muted, fontWeight = FontWeight.Normal)) { append(CURRENCY) }
+                        append(figure)
+                    },
+                    style = MaterialTheme.typography.displayLarge.copy(fontSize = fs, lineHeight = fs * 1.15f),
+                    maxLines = 1,
+                    softWrap = false,
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    stringResource(R.string.today_count, todayCount) + (lastVerified?.let { " \u00B7 " + relativeTime(it) } ?: ""),
+                    color = c.muted,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+
+        val picked = days[sel.coerceIn(0, days.lastIndex)]
+        Panel {
+            Column(Modifier.padding(vertical = 20.dp)) {
+                Text(stringResource(R.string.chart_title), style = MaterialTheme.typography.titleMedium)
+                Spacer(Modifier.height(8.dp))
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Text(
+                        if (masked) "$CURRENCY \u2022\u2022\u2022\u2022" else "$CURRENCY${Money.format(BigDecimal.valueOf(picked.total))}",
+                        style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"),
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(picked.full, color = c.muted, style = MaterialTheme.typography.bodySmall)
+                }
+                Spacer(Modifier.height(16.dp))
+                WeekChart(days, sel) { sel = it }
+                Spacer(Modifier.height(12.dp))
+                Text(stringResource(R.string.chart_avg), color = c.muted, style = MaterialTheme.typography.labelMedium)
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+
+        val byWallet = days.flatMap { it.parts }
+            .groupBy({ it.first }, { it.second })
+            .map { (g, v) -> g to v.sum() }
+            .sortedByDescending { it.second }
+        val weekTotal = byWallet.sumOf { it.second }
+        if (weekTotal > 0.0) {
+            Panel {
+                Column(Modifier.padding(vertical = 20.dp)) {
+                    Text(stringResource(R.string.wallets_title), style = MaterialTheme.typography.titleMedium)
+                    Spacer(Modifier.height(14.dp))
+                    WalletBar(byWallet.map { it.first to (it.second / weekTotal).toFloat() })
+                    Spacer(Modifier.height(8.dp))
+                    byWallet.forEach { (g, v) ->
+                        Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            ProviderMark(g, 36.dp)
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(Protocol.gatewayName(g), style = MaterialTheme.typography.bodyLarge)
+                                Text("${(v / weekTotal * 100).toInt()}%", color = c.muted, style = MaterialTheme.typography.bodySmall)
+                            }
+                            Text(
+                                if (masked) "$CURRENCY \u2022\u2022\u2022\u2022" else "$CURRENCY${Money.format(BigDecimal.valueOf(v))}",
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                        }
+                    }
+                }
+            }
         }
 
         SectionLabel(stringResource(R.string.sec_delivery))
@@ -435,6 +495,7 @@ private fun OverviewTab(
 @Composable
 private fun ActivityTab(messages: List<Message>, masked: Boolean) {
     val c = LocalPalette.current
+    val context = LocalContext.current
     var filter by rememberSaveable { mutableIntStateOf(0) }
     var open by remember { mutableStateOf<Long?>(null) }
     val shown = remember(messages, filter) {
@@ -452,9 +513,9 @@ private fun ActivityTab(messages: List<Message>, masked: Boolean) {
         stringResource(R.string.filter_issues),
     )
 
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 20.dp, vertical = 20.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 20.dp)) {
         item {
-            Text(stringResource(R.string.tab_activity), style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.tab_activity), style = MaterialTheme.typography.headlineMedium)
             Spacer(Modifier.height(12.dp))
             Segmented(options, filter) { filter = it }
             Spacer(Modifier.height(8.dp))
@@ -466,9 +527,12 @@ private fun ActivityTab(messages: List<Message>, masked: Boolean) {
                 )
             }
         }
-        items(shown, key = { it.id }) { message ->
-            MessageRow(message, masked, expanded = open == message.id) {
-                open = if (open == message.id) null else message.id
+        shown.groupBy { dayLabel(context, it.smsTime) }.forEach { (day, list) ->
+            item(key = "h$day") { SectionLabel(day) }
+            items(list, key = { it.id }) { message ->
+                MessageRow(message, masked, expanded = open == message.id) {
+                    open = if (open == message.id) null else message.id
+                }
             }
         }
     }
@@ -492,7 +556,7 @@ private fun MessageRow(message: Message, masked: Boolean, expanded: Boolean, onT
             Column(Modifier.weight(1f)) {
                 Text(formatAmount(message.amount, masked), style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "${Protocol.gatewayName(message.gateway)} \u00B7 ${formatDateTime(message.smsTime)}",
+                    "${Protocol.gatewayName(message.gateway)} \u00B7 ${formatTime(message.smsTime)}",
                     color = c.muted,
                     style = MaterialTheme.typography.bodySmall,
                 )
@@ -507,7 +571,7 @@ private fun MessageRow(message: Message, masked: Boolean, expanded: Boolean, onT
                 if (message.attempts > 0) Detail(stringResource(R.string.detail_attempts), message.attempts.toString())
             }
         }
-        Hairline()
+        Hairline(Modifier.padding(start = 54.dp))
     }
 }
 
@@ -570,6 +634,18 @@ private fun weekBars(messages: List<Message>): List<DayBar> {
             .filter { it.state == Delivery.VERIFIED && it.smsTime >= from && it.smsTime < to }
             .groupBy { it.gateway }
             .map { (g, list) -> g to list.sumOf { it.amount?.toBigDecimalOrNull()?.toDouble() ?: 0.0 } }
-        DayBar(label, parts, back == 0)
+        DayBar(label, SimpleDateFormat("EEE d MMM", Locale.getDefault()).format(Date(from)), parts, back == 0)
+    }
+}
+
+private fun formatTime(ms: Long): String =
+    java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT, Locale.getDefault()).format(Date(ms))
+
+private fun dayLabel(context: Context, ms: Long): String {
+    val diff = Math.round((startOfDay(System.currentTimeMillis()) - startOfDay(ms)) / 86_400_000.0).toInt()
+    return when (diff) {
+        0 -> context.getString(R.string.day_today)
+        1 -> context.getString(R.string.day_yesterday)
+        else -> DateUtils.formatDateTime(context, ms, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH)
     }
 }

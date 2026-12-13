@@ -71,9 +71,9 @@ fun InboxTab(
     }
 
     val list = items
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 20.dp, vertical = 20.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 20.dp)) {
         item {
-            Text(stringResource(R.string.tab_inbox), style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.tab_inbox), style = MaterialTheme.typography.headlineMedium)
             Spacer(Modifier.height(6.dp))
             Text(stringResource(R.string.inbox_sub), color = c.muted, style = MaterialTheme.typography.bodySmall)
             Spacer(Modifier.height(16.dp))
@@ -194,7 +194,7 @@ private fun InboxRow(item: InboxItem, masked: Boolean, expanded: Boolean, onTogg
                 item.party?.let { InboxDetail(stringResource(R.string.detail_from), it) }
             }
         }
-        Hairline()
+        Hairline(Modifier.padding(start = 54.dp))
     }
 }
 
